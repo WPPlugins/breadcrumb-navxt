@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT - Adminstration Interface
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 2.0.2
+Version: 2.0.3
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -23,7 +23,7 @@ Author URI: http://mtekk.weblogs.us/
     along with this program; if not, write to the Free Software
     Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
-$bcn_admin_version = "2.0.2";
+$bcn_admin_version = "2.0.3";
 $bcn_admin_req = 8;
 //Include the breadcrumb class if needed
 if(!class_exists('bcn_breadcrumb'))
@@ -52,6 +52,9 @@ function bcn_security()
 			echo phpversion() . '<br />';
 			_e('Plug-in version: ', 'breadcrumb_navxt');
 			echo $bcn_version . "<br />";
+			_e('$userdata Object Dump:', 'breadcrumb_navxt');
+			echo "<br />";
+			var_dump($userdata);
 		}
 		else
 		{
@@ -71,14 +74,13 @@ function bcn_install()
 	if(get_option('bcn_version') != $bcn_version)
 	{
 		update_option('bcn_version' , $bcn_version);
-		update_option('bcn_preserve', 0);
 		update_option('bcn_static_frontpage', 'false');
 		update_option('bcn_url_blog', '');
 		update_option('bcn_home_display', 'true');
 		update_option('bcn_home_link', 'true');
 		update_option('bcn_title_home', 'Home');
 		update_option('bcn_title_blog', 'Blog');
-		update_option('bcn_separator', '&nbsp;>&nbsp;');
+		update_option('bcn_separator', '&nbsp;&gt;&nbsp;');
 		update_option('bcn_search_prefix', 'Search results for &#39;');
 		update_option('bcn_search_suffix', '&#39;');
 		update_option('bcn_author_prefix', 'Posts by ');
@@ -495,34 +497,12 @@ function bcn_admin()
 	</div>
 	<?php
 }
-//Additional styles for admin interface
-function bcn_options_style()
-{
-?>
-<style>
-	fieldset {
-	margin-bottom: 5px;
-	padding: 10px;
-	border: #ccc solid 1px;
-	}
-	.halfl {
-	width: 46.25%;
-	float: left;
-	}
-	.halfr {
-	width: 46.25%;
-	float: right;
-	}
-</style>
-<?php
-}
 //WordPress hooks
 if(function_exists('add_action')){
 	//Installation Script hook
 	add_action('activate_breadcrumb-navxt/breadcrumb_navxt_admin.php','bcn_install');
 	//WordPress Admin interface hook
 	add_action('admin_menu', 'bcn_add_page');
-	add_action('admin_head', 'bcn_options_style');
 	//Admin Options hook
 	if(isset($_POST['bcn_admin_options']))
 	{
