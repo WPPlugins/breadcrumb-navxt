@@ -2,60 +2,48 @@
 /*
 Plugin Name: Breadcrumb NavXT - Adminstration Interface
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
-Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 2.0.4
+Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This enables the administrative interface for specifying the output of the breadcrumb. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
+Version: 2.1.0
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
-/*  Copyright 2007-2008  John Havlik  (email : mtekkmonkey@gmail.com)
-
-    This program is free software; you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation; either version 2 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program; if not, write to the Free Software
-    Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
-*/
-$bcn_admin_version = "2.0.4";
+$bcn_admin_version = "2.1.0";
 $bcn_admin_req = 8;
 //Include the breadcrumb class if needed
 if(!class_exists('bcn_breadcrumb'))
 {
-	include(dirname(__FILE__)."/breadcrumb_navxt_class.php");
+	require(dirname(__FILE__) . '/breadcrumb_navxt_class.php');
 }
 //Include the supplemental functions
-include(dirname(__FILE__)."/breadcrumb_navxt_api.php");
+require(dirname(__FILE__) . '/breadcrumb_navxt_api.php');
 //Security function
 function bcn_security()
 {
 	global $userdata, $bcn_admin_req, $bcn_version, $wp_version;
+	//Make sure $userdata is filled
 	get_currentuserinfo();
-	if ($userdata->user_level < $bcn_admin_req)
+	//If the user_levels aren't proper and the user is not an administrator via capabilities
+	if($userdata->user_level < $bcn_admin_req && $userdata->wp_capabilities['administrator'] != true)
 	{
+		//If user_level is null which tends to cause problems for everyone
 		if($userdata->user_level == NULL)
 		{
 			_e('<strong>Aborting: WordPress API Malfunction</strong><br /> For some reason the 
-				function get_currentuserinfo() did not behave as expected. Please report this bug
-				to the plug-in author. In your report please specify your WordPress version, PHP version,
-				Apache (or whatever HTTP server you are using) verion, and the version of the plug-in you 
-				are using.<br />', 'breadcrumb_navxt');
+				function get_currentuserinfo() did not behave as expected. Your user_level seems to be null.
+				This can be resolved by navigationg to the Users section of the WordPress administrative interface.
+				In this section check the user that you use for administrative purposes. Then under the drop down
+				labled "change role to..." select administrator. Now click the change button. Should you still 
+				recieve this error please report this bug to the plug-in author. In your report please specify 
+				your WordPress version, PHP version, Apache (or whatever HTTP server you are using) verion, and 
+				the version of the plug-in you are using.<br />', 'breadcrumb_navxt');
 			_e('WordPress version: ', 'breadcrumb_navxt');
 			echo $wp_version . '<br />';
 			_e('PHP version: ', 'breadcrumb_navxt');
 			echo phpversion() . '<br />';
 			_e('Plug-in version: ', 'breadcrumb_navxt');
 			echo $bcn_version . "<br />";
-			_e('$userdata Object Dump:', 'breadcrumb_navxt');
-			echo "<br />";
-			var_dump($userdata);
 		}
+		//Otherwise we have an anauthorized acess attempt
 		else
 		{
 			_e('<strong>Aborting: Insufficient Privleges</strong><br /> Your User Level: ', 'breadcrumb_navxt');
@@ -71,16 +59,17 @@ function bcn_install()
 {
 	global $bcn_admin_req, $bcn_version;
 	bcn_security();
-	if(get_option('bcn_version') != $bcn_version)
+	if(get_option('bcn_version') != $bcn_admin_version)
 	{
-		update_option('bcn_version' , $bcn_version);
+		update_option('bcn_version' , $bcn_admin_version);
+		update_option('bcn_preserve', 0);
 		update_option('bcn_static_frontpage', 'false');
 		update_option('bcn_url_blog', '');
 		update_option('bcn_home_display', 'true');
 		update_option('bcn_home_link', 'true');
 		update_option('bcn_title_home', 'Home');
 		update_option('bcn_title_blog', 'Blog');
-		update_option('bcn_separator', '&nbsp;&gt;&nbsp;');
+		update_option('bcn_separator', '&nbsp;>&nbsp;');
 		update_option('bcn_search_prefix', 'Search results for &#39;');
 		update_option('bcn_search_suffix', '&#39;');
 		update_option('bcn_author_prefix', 'Posts by ');
@@ -110,13 +99,21 @@ function bcn_install()
 		update_option('bcn_paged_display', 'false');
 		update_option('bcn_paged_prefix', ', Page&nbsp;');
 		update_option('bcn_paged_suffix', '');
-		update_option('bcn_singleblogpost_category_display', 'true');
+		update_option('bcn_singleblogpost_taxonomy', 'category');
+		update_option('bcn_singleblogpost_taxonomy_display', 'true');
 		update_option('bcn_singleblogpost_category_prefix', '');
 		update_option('bcn_singleblogpost_category_suffix', '');
+		update_option('bcn_singleblogpost_tag_prefix', '');
+		update_option('bcn_singleblogpost_tag_suffix', '');
 	}
 }
-//Display a breadcrumb, only used if admin interface is used
+//An alias of bcn_display()
 function breadcrumb_nav_xt_display()
+{
+	bcn_display();
+}
+//Display a breadcrumb, only used if admin interface is used
+function bcn_display()
 {
 	//Playing things really safe here
 	if(class_exists('bcn_breadcrumb'))
@@ -160,9 +157,14 @@ function breadcrumb_nav_xt_display()
 		$breadcrumb->opt['paged_display'] = get_option('bcn_paged_display');
 		$breadcrumb->opt['paged_prefix'] = get_option('bcn_paged_prefix');
 		$breadcrumb->opt['paged_suffix'] = get_option('bcn_paged_suffix');
-		$breadcrumb->opt['singleblogpost_category_display'] = get_option('bcn_singleblogpost_category_display');
+		$breadcrumb->opt['singleblogpost_taxonomy'] = get_option('bcn_singleblogpost_taxonomy');
+		$breadcrumb->opt['singleblogpost_taxonomy_display'] = get_option('bcn_singleblogpost_taxonomy_display');
 		$breadcrumb->opt['singleblogpost_category_prefix'] = get_option('bcn_singleblogpost_category_prefix');
 		$breadcrumb->opt['singleblogpost_category_suffix'] = get_option('bcn_singleblogpost_category_suffix');
+		$breadcrumb->opt['singleblogpost_tag_prefix'] = get_option('bcn_singleblogpost_tag_prefix');
+		$breadcrumb->opt['singleblogpost_tag_suffix'] = get_option('bcn_singleblogpost_tag_suffix');
+		//Generate the breadcrumb
+		$breadcrumb->assemble();
 		//Display the breadcrumb
 		$breadcrumb->display();
 	}
@@ -208,17 +210,24 @@ function bcn_admin_options()
 	update_option('bcn_paged_display', bcn_get('paged_display'));
 	update_option('bcn_paged_prefix', bcn_get('paged_prefix'));
 	update_option('bcn_paged_suffix', bcn_get('paged_suffix'));
-	update_option('bcn_singleblogpost_category_display', bcn_get('singleblogpost_category_display'));
+	update_option('bcn_singleblogpost_taxonomy', bcn_get('singleblogpost_taxonomy'));
+	update_option('bcn_singleblogpost_taxonomy_display', bcn_get('singleblogpost_taxonomy_display'));
 	update_option('bcn_singleblogpost_category_prefix', bcn_get('singleblogpost_category_prefix'));
 	update_option('bcn_singleblogpost_category_suffix', bcn_get('singleblogpost_category_suffix'));
+	update_option('bcn_singleblogpost_tag_prefix', bcn_get('singleblogpost_tag_prefix'));
+	update_option('bcn_singleblogpost_tag_suffix', bcn_get('singleblogpost_tag_suffix'));
 }
-//Creates link to admin interface
+/**
+ * bcn_add_page
+ *
+ * Creates link to admin interface
+ */
 function bcn_add_page()
 {
 	global $bcn_admin_req;
     add_options_page('Breadcrumb NavXT Settings', 'Breadcrumb NavXT', $bcn_admin_req, 'breadcrumb-nav-xt', 'bcn_admin');
 }
-//The actual interface
+//The actual administrative interface
 function bcn_admin()
 {
 	global $bcn_admin_req, $bcn_admin_version, $bcn_version;
@@ -242,260 +251,439 @@ function bcn_admin()
 	%sdocumentation%s 
 	for more detailed explanation of each setting.', 'breadcrumb_navxt'), '<a title="Go to the Breadcrumb NavXT online documentation" href="http://mtekk.weblogs.us/code/breadcrumb-navxt/breadcrumb-navxt-doc/">', '</a>'); ?>
 	</p>
-
 	<form action="options-general.php?page=breadcrumb-nav-xt" method="post" id="bcn_admin_options">
-		<p class="submit"><input type="submit" name="bcn_admin_options" value="<?php _e('Update Options &raquo;') ?>" /></p>
-		<fieldset id="general" class="options">
-			<legend><?php _e('General Settings:', 'breadcrumb_navxt'); ?></legend>
-			<p>
-				<label for="title_blog"><?php _e('Blog Title:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="title_blog" id="title_blog" value="<?php echo bcn_get_option_inputvalue('bcn_title_blog'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="separator"><?php _e('Breadcrumb Separator:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="separator" id="separator" value="<?php echo bcn_get_option_inputvalue('bcn_separator'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="search_prefix"><?php _e('Search Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="search_prefix" id="search_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_search_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="search_suffix"><?php _e('Search Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="search_suffix" id="search_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_search_suffix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="title_404"><?php _e('404 Title:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="title_404" id="title_404" value="<?php echo bcn_get_option_inputvalue('bcn_title_404'); ?>" size="32" />
-			</p>
+		<fieldset id="general" class="bcn_options">
+			<legend><h3><?php _e('General Settings:', 'breadcrumb_navxt'); ?></h3></legend>
+			<table class="form-table">
+				<tr valign="top">
+					<th width="33%" scope="row">
+						<label for="title_blog"><?php _e('Blog Title:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="title_blog" id="title_blog" value="<?php echo bcn_get_option_inputvalue('bcn_title_blog'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="separator"><?php _e('Breadcrumb Separator:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="separator" id="separator" value="<?php echo bcn_get_option_inputvalue('bcn_separator'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="search_prefix"><?php _e('Search Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="search_prefix" id="search_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_search_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="search_suffix"><?php _e('Search Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="search_suffix" id="search_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_search_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="title_404"><?php _e('404 Title:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="title_404" id="title_404" value="<?php echo bcn_get_option_inputvalue('bcn_title_404'); ?>" size="32" />
+					</td>
+				</tr>
+			</table>
 		</fieldset>
-		<fieldset id="static_front_page" class="options">
-			<legend><?php _e('Static Frontpage Settings:', 'breadcrumb_navxt'); ?></legend>
-			<p><?php _e('Static Frontpage:', 'breadcrumb_navxt'); ?> 
-				<select name="static_frontpage">
-					<?php $bcn_opta = array("true", "false");?>
-					<option><?php echo get_option('bcn_static_frontpage'); ?></option>
-					<?php foreach($bcn_opta as $option)
-					{
-						if($option != get_option('bcn_static_frontpage'))
-						{
-							echo "<option>" . $option . "</option>";
-						}
-					}?>
-				</select>
-			</p>
-			<p>
-				<label for="url_blog"><?php _e('Relative Blog URL:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="url_blog" id="url_blog" value="<?php echo bcn_get_option_inputvalue('bcn_url_blog'); ?>" size="32" />
-			</p>
-			<p><?php _e('Display Home:', 'breadcrumb_navxt'); ?> 
-				<select name="home_display">
-					<?php $bcn_opta = array("true", "false");?>
-					<option><?php echo get_option('bcn_home_display'); ?></option>
-					<?php foreach($bcn_opta as $option)
-					{
-						if($option != get_option('bcn_home_display'))
-						{
-							echo "<option>" . $option . "</option>";
-						}
-					}?>
-				</select>
-			</p>
-			<p><?php _e('Display Home Link:', 'breadcrumb_navxt'); ?>
-				<select name="home_link">
-					<?php $bcn_opta = array("true", "false");?>
-					<option><?php echo get_option('bcn_home_link'); ?></option>
-					<?php foreach($bcn_opta as $option)
-					{
-						if($option != get_option('bcn_home_link'))
-						{
-							echo "<option>" . $option . "</option>";
-						}
-					}?>
-				</select>
-			</p>
-			<p>
-				<label for="title_home"><?php _e('Home Title:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="title_home" id="title_home" value="<?php echo bcn_get_option_inputvalue('bcn_title_home'); ?>" size="32" />
-			</p>
+		<fieldset id="static_front_page" class="bcn_options">
+			<legend><h3><?php _e('Static Frontpage Settings:', 'breadcrumb_navxt'); ?></h3></legend>
+			<table class="form-table">
+				<tr valign="top">
+					<th width="33%" scope="row">
+						<label for="static_frontpage"><?php _e('Static Frontpage:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<select name="static_frontpage">
+							<?php echo bcn_select_options_truefalse('bcn_static_frontpage') ?>
+						</select>
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="url_blog"><?php _e('Relative Blog URL:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="url_blog" id="url_blog" value="<?php echo bcn_get_option_inputvalue('bcn_url_blog'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="home_display"><?php _e('Display Home:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<select name="home_display">
+							<?php bcn_select_options_truefalse('bcn_home_display') ?>
+						</select>
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="home_link"><?php _e('Display Home Link:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<select name="home_link">
+							<?php bcn_select_options_truefalse('bcn_home_link'); ?>
+						</select>
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="title_home"><?php _e('Home Title:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="title_home" id="title_home" value="<?php echo bcn_get_option_inputvalue('bcn_title_home'); ?>" size="32" />
+					</td>
+				</tr>
+			</table>
 		</fieldset>
-		<fieldset id="author" class="options">
-			<legend><?php _e('Author Page Settings:', 'breadcrumb_navxt'); ?></legend>
-			<p>
-				<label for="author_prefix"><?php _e('Author Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="author_prefix" id="author_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_author_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="author_suffix"><?php _e('Author Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="author_suffix" id="author_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_author_suffix'); ?>" size="32" />
-			</p>
-			<p><?php _e('Author Display Format:', 'breadcrumb_navxt'); ?> 
-				<select name="author_display">
-					<?php $bcn_opta = array("display_name", "nickname", "first_name", "last_name");?>
-					<option><?php echo get_option('bcn_author_display'); ?></option>
-					<?php foreach($bcn_opta as $option)
-					{
-						if($option != get_option('bcn_author_display'))
-						{
-							echo "<option>" . $option . "</option>";
-						}
-					}?>
-				</select>
-			</p>
+		<fieldset id="author" class="bcn_options">
+			<legend><h3><?php _e('Author Page Settings:', 'breadcrumb_navxt'); ?></h3></legend>
+			<table class="form-table">
+				<tr valign="top">
+					<th width="33%" scope="row">
+						<label for="author_prefix"><?php _e('Author Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="author_prefix" id="author_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_author_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="author_suffix"><?php _e('Author Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="author_suffix" id="author_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_author_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="author_display"><?php _e('Author Display Format:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<select name="author_display">
+							<?php bcn_select_options('bcn_author_display', array("display_name", "nickname", "first_name", "last_name")); ?>
+						</select>
+					</td>
+				</tr>
+
+			</table>
 		</fieldset>
-		<fieldset id="category" class="options">
-			<legend><?php _e('Archive Display Settings:', 'breadcrumb_navxt'); ?></legend>
-			<p>
-				<label for="urltitle_prefix"><?php _e('URL Title Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="urltitle_prefix" id="urltitle_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_urltitle_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="urltitle_suffix"><?php _e('URL Title Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="urltitle_suffix" id="urltitle_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_urltitle_suffix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="archive_category_prefix"><?php _e('Archive by Category Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="archive_category_prefix" id="archive_category_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_category_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="archive_category_suffix"><?php _e('Archive by Category Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="archive_category_suffix" id="archive_category_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_category_suffix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="archive_date_prefix"><?php _e('Archive by Date Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="archive_date_prefix" id="archive_date_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_date_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="archive_date_suffix"><?php _e('Archive by Date Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="archive_date_suffix" id="archive_date_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_date_suffix'); ?>" size="32" />
-			</p>
-			<p><?php _e('Archive by Date Format:', 'breadcrumb_navxt'); ?> 
-				<select name="archive_date_format">
-					<?php $bcn_opta = array("EU", "US", "ISO");?>
-					<option><?php echo get_option('bcn_archive_date_format'); ?></option>
-					<?php foreach($bcn_opta as $option)
-					{
-						if($option != get_option('bcn_archive_date_format'))
-						{
-							echo "<option>" . $option . "</option>";
-						}
-					}?>
-				</select>
-			</p>
-			<p>
-				<label for="archive_tag_prefix"><?php _e('Archive by Tag Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="archive_tag_prefix" id="archive_tag_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_tag_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="archive_tag_suffix"><?php _e('Archive by Tag Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="archive_tag_suffix" id="archive_tag_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_tag_suffix'); ?>" size="32" />
-			</p>
+		<fieldset id="category" class="bcn_options">
+			<legend><h3><?php _e('Archive Display Settings:', 'breadcrumb_navxt'); ?></h3></legend>
+			<table class="form-table">
+				<tr valign="top">
+					<th width="33%" scope="row">
+						<label for="urltitle_prefix"><?php _e('URL Title Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>					
+						<input type="text" name="urltitle_prefix" id="urltitle_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_urltitle_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="urltitle_suffix"><?php _e('URL Title Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="urltitle_suffix" id="urltitle_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_urltitle_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="archive_category_prefix"><?php _e('Archive by Category Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="archive_category_prefix" id="archive_category_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_category_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="archive_category_suffix"><?php _e('Archive by Category Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="archive_category_suffix" id="archive_category_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_category_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="archive_date_prefix"><?php _e('Archive by Date Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="archive_date_prefix" id="archive_date_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_date_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="archive_date_suffix"><?php _e('Archive by Date Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="archive_date_suffix" id="archive_date_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_date_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="archive_date_format"><?php _e('Archive by Date Format:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<select name="archive_date_format">
+							<?php bcn_select_options('bcn_archive_date_format', array("EU", "US", "ISO")); ?>
+						</select>
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="archive_tag_prefix"><?php _e('Archive by Tag Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="archive_tag_prefix" id="archive_tag_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_tag_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="archive_tag_suffix"><?php _e('Archive by Tag Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="archive_tag_suffix" id="archive_tag_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_archive_tag_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+			</table>
 		</fieldset>
-		<fieldset id="current" class="options">
-			<legend><?php _e('Current Item Settings:', 'breadcrumb_navxt'); ?></legend>
-			<p><?php _e('Link Current Item:', 'breadcrumb_navxt'); ?> 
-				<select name="link_current_item">
-					<?php $bcn_opta = array("true", "false");?>
-					<option><?php echo get_option('bcn_link_current_item'); ?></option>
-					<?php foreach($bcn_opta as $option)
-					{
-						if($option != get_option('bcn_link_current_item'))
-						{
-							echo "<option>" . $option . "</option>";
-						}
-					}?>
-				</select>
-			</p>
-			<p>
-				<label for="current_item_urltitle"><?php _e('Current Item URL Title:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="current_item_urltitle" id="current_item_urltitle" value="<?php echo bcn_get_option_inputvalue('bcn_current_item_urltitle'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="current_item_style_prefix"><?php _e('Current Item Style Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="current_item_style_prefix" id="current_item_style_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_current_item_style_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="current_item_style_suffix"><?php _e('Current Item Style Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="current_item_style_suffix" id="current_item_style_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_current_item_style_suffix'); ?>" size="32" />
-			</p>
-			<p><?php _e('Display Paged Text:', 'breadcrumb_navxt'); ?> 
-				<select name="paged_display">
-					<?php $bcn_opta = array("true", "false");?>
-					<option><?php echo get_option('bcn_paged_display'); ?></option>
-					<?php foreach($bcn_opta as $option)
-					{
-						if($option != get_option('bcn_paged_display'))
-						{
-							echo "<option>" . $option . "</option>";
-						}
-					}?>
-				</select>
-			</p>
-			<p>
-				<label for="paged_prefix"><?php _e('Paged Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="paged_prefix" id="paged_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_paged_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="paged_suffix"><?php _e('Paged Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="paged_suffix" id="paged_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_paged_suffix'); ?>" size="32" />
-			</p>
+		<fieldset id="current" class="bcn_options">
+			<legend><h3><?php _e('Current Item Settings:', 'breadcrumb_navxt'); ?></h3></legend>
+			<table class="form-table">
+				<tr valign="top">
+					<th width="33%" scope="row">
+						<label for="link_current_item"><?php _e('Link Current Item:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<select name="link_current_item">					
+							<?php bcn_select_options_truefalse('bcn_link_current_item'); ?>
+						</select>
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="current_item_urltitle"><?php _e('Current Item URL Title:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="current_item_urltitle" id="current_item_urltitle" value="<?php echo bcn_get_option_inputvalue('bcn_current_item_urltitle'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="current_item_style_prefix"><?php _e('Current Item Style Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="current_item_style_prefix" id="current_item_style_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_current_item_style_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="current_item_style_suffix"><?php _e('Current Item Style Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="current_item_style_suffix" id="current_item_style_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_current_item_style_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="paged_display"><?php _e('Display Paged Text:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<select name="paged_display">
+							<?php bcn_select_options_truefalse('bcn_paged_display'); ?>
+						</select>
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="paged_prefix"><?php _e('Paged Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="paged_prefix" id="paged_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_paged_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="paged_suffix"><?php _e('Paged Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="paged_suffix" id="paged_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_paged_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+			</table>
 		</fieldset>
-		<fieldset id="single" class="options">
-			<legend><?php _e('Single Post Settings:', 'breadcrumb_navxt'); ?></legend>
-			<p>
-				<label for="singleblogpost_prefix"><?php _e('Single Blogpost Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="singleblogpost_prefix" id="singleblogpost_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="singleblogpost_suffix"><?php _e('Single Blogpost Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="singleblogpost_suffix" id="singleblogpost_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_suffix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="page_prefix"><?php _e('Page Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="page_prefix" id="page_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_page_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="page_suffix"><?php _e('Page Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="page_suffix" id="page_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_page_suffix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="attachment_prefix"><?php _e('Post Attachment Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="attachment_prefix" id="attachment_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_attachment_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="attachment_suffix"><?php _e('Post Attachment Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="attachment_suffix" id="attachment_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_attachment_suffix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="title_home"><?php _e('Post Title Maxlen:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="posttitle_maxlen" id="posttitle_maxlen" value="<?php echo bcn_get_option_inputvalue('bcn_posttitle_maxlen'); ?>" size="10" />
-			</p>
-			<p>
-				<label for="singleblogpost_category_display"><?php _e('Single Blog Post Category Display:', 'breadcrumb_navxt'); ?></label>
-				<select name="singleblogpost_category_display">
-					<?php $bcn_opta = array("true", "false");?>
-					<option><?php echo get_option('bcn_singleblogpost_category_display'); ?></option>
-					<?php foreach($bcn_opta as $option)
-					{
-						if($option != get_option('bcn_singleblogpost_category_display'))
-						{
-							echo "<option>" . $option . "</option>";
-						}
-					}?>
-				</select>
-			</p>
-			<p>
-				<label for="singleblogpost_category_prefix"><?php _e('Single Blog Post Category Prefix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="singleblogpost_category_prefix" id="singleblogpost_category_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_category_prefix'); ?>" size="32" />
-			</p>
-			<p>
-				<label for="singleblogpost_category_suffix"><?php _e('Single Blog Post Category Suffix:', 'breadcrumb_navxt'); ?></label>
-				<input type="text" name="singleblogpost_category_suffix" id="singleblogpost_category_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_category_suffix'); ?>" size="32" />
-			</p>
+		<fieldset id="single" class="bcn_options">
+			<legend><h3><?php _e('Single Post Settings:', 'breadcrumb_navxt'); ?></h3></legend>
+			<table class="form-table">
+				<tr valign="top">
+					<th width="33%" scope="row">
+						<label for="singleblogpost_prefix"><?php _e('Single Blogpost Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="singleblogpost_prefix" id="singleblogpost_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="singleblogpost_suffix"><?php _e('Single Blogpost Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="singleblogpost_suffix" id="singleblogpost_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="page_prefix"><?php _e('Page Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="page_prefix" id="page_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_page_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="page_suffix"><?php _e('Page Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="page_suffix" id="page_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_page_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="attachment_prefix"><?php _e('Post Attachment Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="attachment_prefix" id="attachment_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_attachment_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="attachment_suffix"><?php _e('Post Attachment Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="attachment_suffix" id="attachment_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_attachment_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="title_home"><?php _e('Post Title Maxlen:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="posttitle_maxlen" id="posttitle_maxlen" value="<?php echo bcn_get_option_inputvalue('bcn_posttitle_maxlen'); ?>" size="10" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="singleblogpost_taxonomy_display"><?php _e('Single Blog Post Taxonomy Display:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<select name="singleblogpost_taxonomy_display">
+							<?php bcn_select_options_truefalse('bcn_singleblogpost_taxonomy_display'); ?>
+						</select>
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="singleblogpost_taxonomy"><?php _e('Single Blog Post Taxonomy:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<select name="singleblogpost_taxonomy">
+							<?php bcn_select_options('bcn_singleblogpost_taxonomy', array("category", "tag")); ?>
+						</select>
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="singleblogpost_category_prefix"><?php _e('Single Blog Post Category Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="singleblogpost_category_prefix" id="singleblogpost_category_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_category_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="singleblogpost_category_suffix"><?php _e('Single Blog Post Category Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="singleblogpost_category_suffix" id="singleblogpost_category_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_category_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="singleblogpost_tag_prefix"><?php _e('Single Blog Post Tag Prefix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="singleblogpost_tag_prefix" id="singleblogpost_tag_prefix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_tag_prefix'); ?>" size="32" />
+					</td>
+				</tr>
+				<tr valign="top">
+					<th scope="row">
+						<label for="singleblogpost_tag_suffix"><?php _e('Single Blog Post Tag Suffix:', 'breadcrumb_navxt'); ?></label>
+					</th>
+					<td>
+						<input type="text" name="singleblogpost_tag_suffix" id="singleblogpost_tag_suffix" value="<?php echo bcn_get_option_inputvalue('bcn_singleblogpost_tag_suffix'); ?>" size="32" />
+					</td>
+				</tr>
+			</table>
 		</fieldset>
-		<p class="submit"><input type="submit" name="bcn_admin_options" value="<?php _e('Update Options &raquo;') ?>" /></p>
+		<p class="submit"><input type="submit" name="bcn_admin_options" value="<?php _e('Save Changes') ?>" /></p>
 	</form>
 	</div>
 	<?php
+}
+/**
+ * bcn_select_options
+ *
+ * displays wordpress options as <seclect> options
+ *
+ * @param (string) optionname name of wordpress options store
+ * @param (array) options array of options
+ */
+function bcn_select_options($optionname, array $options)
+{
+	$value = get_option($optionname);
+
+	printf('<option>%s</option>', $value);
+
+	foreach($options as $option)
+	{
+		if($option != $value)
+		{
+			printf('<option>%s</option>', $option);
+		}
+	}
+
+}
+/**
+ * bcn_select_options_truefalse
+ *
+ * displays wordpress options as true/fals <seclect> options
+ *
+ * @param (string) optionname of wordpress options store
+ */
+function bcn_select_options_truefalse($optionname)
+{
+	 bcn_select_options($optionname, array('true', 'false'));
+}
+//Additional styles for admin interface
+function bcn_options_style()
+{
+?>
+<style>
+	.bcn_options{border: none;}
+</style>
+<?php
 }
 //WordPress hooks
 if(function_exists('add_action')){
@@ -503,6 +691,7 @@ if(function_exists('add_action')){
 	add_action('activate_breadcrumb-navxt/breadcrumb_navxt_admin.php','bcn_install');
 	//WordPress Admin interface hook
 	add_action('admin_menu', 'bcn_add_page');
+	add_action('admin_head', 'bcn_options_style');
 	//Admin Options hook
 	if(isset($_POST['bcn_admin_options']))
 	{
