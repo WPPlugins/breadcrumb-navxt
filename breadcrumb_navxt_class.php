@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT - Core
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This plug-in provides direct access to the bcn_breadcrumb class without using the administrative interface. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 2.1.3
+Version: 2.1.4
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -23,7 +23,7 @@ Author URI: http://mtekk.weblogs.us/
     along with this program; if not, write to the Free Software
     Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
-$bcn_version = "2.1.3";
+$bcn_version = "2.1.4";
 //The main class
 class bcn_breadcrumb
 {
@@ -186,13 +186,17 @@ class bcn_breadcrumb
 	function do_title()
 	{
 		//If there are static front pages we need to make sure that link shows up as well as the blog title.	
-		if(get_option('show_on_front') == 'page')
+		if(get_option('show_on_front') == 'page' && $this->opt['home_display'] === 'true')
 		{
 			//Single posts, archives of all types, and the author pages are descendents of "blog"
-			if(is_page() || is_single() || is_archive() || is_author() || (is_home() && $this->opt['link_current_item'] === 'true'))
+			if(is_page())
+			{
+				$this->breadcrumb['title'] = '<a title="' . $this->opt['urltitle_prefix'] . $this->opt['title_home'] . $this->opt['urltitle_suffix'] . '" href="' . $this->opt['url_home'] . '">' . $this->opt['title_home'] . '</a>';
+			}
+			else if(is_single() || is_archive() || is_author() || (is_home() && $this->opt['link_current_item'] === 'true'))
 			{
 				$this->breadcrumb['title'] = array();
-				$this->breadcrumb['title'][] = '<a title="' . $this->opt['urltitle_prefix'] . $this->opt['title_blog'] . $this->opt['urltitle_suffix'] . '" href="' . $this->opt['url_home'] . '">' . $this->opt['title_home'] . '</a>';
+				$this->breadcrumb['title'][] = '<a title="' . $this->opt['urltitle_prefix'] . $this->opt['title_home'] . $this->opt['urltitle_suffix'] . '" href="' . $this->opt['url_home'] . '">' . $this->opt['title_home'] . '</a>';
 				$this->breadcrumb['title'][] = '<a title="' . $this->opt['urltitle_prefix'] . $this->opt['title_blog'] . $this->opt['urltitle_suffix'] . '" href="' . $this->opt['url_home'] . $this->opt['url_blog'] . '">' . $this->opt['title_blog'] . '</a>';
 			}
 			//If it's on the blog page but we don't link current
@@ -367,10 +371,10 @@ class bcn_breadcrumb
 		//Trim post title if needed
 		if($this->opt['posttitle_maxlen'] > 0 && (strlen($bcn_post_title) + 3) > $this->opt['posttitle_maxlen'])
 		{
-			$bcn_post_title2 = substr($bcn_post_title, 0, $this->opt['posttitle_maxlen']-1);
+			$bcn_post_title = substr($bcn_post_title, 0, $this->opt['posttitle_maxlen'] - 1);
 			$bcn_count = $this->opt['posttitle_maxlen'];
-			//Make sure we can split at a space
-			if(strpos($bcn_post_title, " ") > $this->opt['posttitle_maxlen'] / 4)
+			//Make sure we can split at a space, but we want to limmit to cutting at max an additional 25%
+			if(strpos($bcn_post_title, " ", 3 * $this->opt['posttitle_maxlen'] / 4) > 0)
 			{
 				//Don't split mid word
 				while(substr($bcn_post_title,-1) != " ")
