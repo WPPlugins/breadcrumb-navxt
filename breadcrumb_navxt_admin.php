@@ -2,10 +2,26 @@
 /*
 Plugin Name: Breadcrumb NavXT - Adminstration Interface
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
-Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This enables the administrative interface for specifying the output of the breadcrumb. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 2.2.99
+Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This enables the administrative interface for specifying the output of the breadcrumb trail. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
+Version: 3.0.0
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
+*/
+/*  Copyright 2007-2008  John Havlik  (email : mtekkmonkey@gmail.com)
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation; either version 2 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 //Include the breadcrumb class (if needed)
 if(!class_exists('bcn_breadcrumb'))
@@ -67,14 +83,14 @@ class bcn_admin
 		//Call our little security function
 		$this->security();
 		//Reduce db queries by saving this
-		$db_version = get_option('bcn_version');
+		$db_version = $this->get_option('bcn_version');
 		//If our version is not the same as in the db, time to update
 		if($db_version !== $this->version)
 		{
 			//Split up the db version into it's components
 			list($major, $minor, $release) = explode('.', $db_version);
 			//For upgrading from 2.2.x betas
-			if($major < 3 && $major > 1)
+			if($major < 3 && $major > 1 && $minor > 1)
 			{
 				//Migrate over stuff
 				$this->breadcrumb_trail->opt['home_display'] = str2bool(get_option('bcn_home_display'));
@@ -232,9 +248,9 @@ class bcn_admin
 				delete_option('bcn_singleblogpost_tag_suffix');
 			}
 			//Always have to update the version
-			update_option('bcn_version', $this->version);
+			$this->update_option('bcn_version', $this->version);
 			//Store the options
-			add_option('bcn_options', $this->breadcrumb_trail->opt);
+			$this->add_option('bcn_options', $this->breadcrumb_trail->opt);
 		}
 	}
 	/**
@@ -253,6 +269,8 @@ class bcn_admin
 		$this->breadcrumb_trail->opt['home_title'] = bcn_get('home_title');
 		$this->breadcrumb_trail->opt['home_anchor'] = bcn_get('home_anchor');
 		$this->breadcrumb_trail->opt['blog_anchor'] = bcn_get('blog_anchor');
+		$this->breadcrumb_trail->opt['home_prefix'] = bcn_get('home_prefix');
+		$this->breadcrumb_trail->opt['home_suffix'] = bcn_get('home_suffix');
 		$this->breadcrumb_trail->opt['separator'] = bcn_get('separator');
 		$this->breadcrumb_trail->opt['max_title_length'] = bcn_get('max_title_length');
 		//Current item settings
@@ -306,7 +324,7 @@ class bcn_admin
 		$this->breadcrumb_trail->opt['archive_date_prefix'] = bcn_get('archive_date_prefix');
 		$this->breadcrumb_trail->opt['archive_date_suffix'] = bcn_get('archive_date_suffix');
 		//Commit the option changes
-		update_option('bcn_options', $this->breadcrumb_trail->opt);
+		$this->update_option('bcn_options', $this->breadcrumb_trail->opt);
 	}
 	/**
 	 * display
@@ -318,7 +336,7 @@ class bcn_admin
 	function display($linked = true)
 	{
 		//Update our internal settings
-		$this->breadcrumb_trail->opt = get_option('bcn_options');
+		$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
 		//Generate the breadcrumb trail
 		$this->breadcrumb_trail->fill();
 		//Display the breadcrumb trail
@@ -377,8 +395,7 @@ class bcn_admin
 	{
 		$this->security();
 		//Update our internal options array, use form safe function
-		$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
-		//var_dump($this->breadcrumb_trail->opt);
+		$this->breadcrumb_trail->opt = $this->get_option('bcn_options', true);
 		//Initilizes l10n domain	
 		$this->local();
 		//See if the administrative interface matches versions with the class, if not then warn the user
@@ -451,6 +468,22 @@ class bcn_admin
 					</tr>
 					<tr valign="top">
 						<th scope="row">
+							<label for="home_prefix"><?php _e('Home Prefix', 'breadcrumb_navxt'); ?></label>
+						</th>
+						<td>
+							<input type="text" name="home_prefix" id="home_prefix" value="<?php echo $this->breadcrumb_trail->opt['home_prefix']; ?>" size="32" />
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="home_suffix"><?php _e('Home Suffix', 'breadcrumb_navxt'); ?></label>
+						</th>
+						<td>
+							<input type="text" name="home_suffix" id="home_suffix" value="<?php echo $this->breadcrumb_trail->opt['home_suffix']; ?>" size="32" />
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
 							<label for="home_anchor"><?php _e('Home Anchor', 'breadcrumb_navxt'); ?></label>
 						</th>
 						<td>
@@ -460,7 +493,7 @@ class bcn_admin
 					</tr>
 					<?php 
 					//We only need this if in a static front page condition
-					if(get_option('show_on_front') == "page")
+					if($this->get_option('show_on_front') == "page")
 					{?>
 					<tr valign="top">
 						<th scope="row">
@@ -920,47 +953,102 @@ class bcn_admin
 		}
 	}
 	/**
-	 * get_option
+	 * add_option
 	 *
-	 * This grabs the the data from the db and places it in a form safe manner
+	 * This inserts the value into the option name, WPMU safe
 	 *
-	 * @param (string) option name of wordpress option to get
-	 * @return (mixed)
+	 * @param (string) key name where to save the value in $value
+	 * @param (mixed) value to insert into the options db
+	 * @return (bool)
 	 */
-	function get_option($option)
+	function add_option($key, $value)
 	{
-		$db_data = get_option($option);
-		//If we get an array, we should loop through all of its members
-		if(is_array($db_data))
+		//If in a WPMU environment
+		if(function_exists('get_current_site'))
 		{
-			//Loop through all the members
-			foreach($db_data as $key=>$item)
-			{
-				//We ignore anything but strings
-				if(is_string($item))
-				{
-					$db_data[$key] = htmlentities($item);
-				}
-			}
-			return $db_data;
+			return add_blog_option(get_current_site()->id, $key, $value);
 		}
 		else
 		{
-			return htmlentities($db_data);
+			return add_option($key, $value);
 		}
+	}
+	/**
+	 * update_option
+	 *
+	 * This updates the value into the option name, WPMU safe
+	 *
+	 * @param (string) key name where to save the value in $value
+	 * @param (mixed) value to insert into the options db
+	 * @return (bool)
+	 */
+	function update_option($key, $value)
+	{
+		//If in a WPMU environment
+		if(function_exists('get_current_site'))
+		{
+			return update_blog_option(get_current_site()->id, $key, $value);
+		}
+		else
+		{
+			return update_option($key, $value);
+		}
+	}
+	/**
+	 * get_option
+	 *
+	 * This grabs the the data from the db it is WPMU safe and can place the data 
+	 * in a HTML form safe manner.
+	 *
+	 * @param (string) key name of the wordpress option to get
+	 * @param (bool) safe output for HTML forms (default: false)
+	 * @return (mixed)
+	 */
+	function get_option($key, $safe = false)
+	{
+		//If in a WPMU environment
+		if(function_exists('get_current_site'))
+		{
+			$db_data = get_blog_option(get_current_site()->id, $key);
+		}
+		else
+		{
+			$db_data = get_option($key);
+		}
+		if($safe)
+		{
+			//If we get an array, we should loop through all of its members
+			if(is_array($db_data))
+			{
+				//Loop through all the members
+				foreach($db_data as $key=>$item)
+				{
+					//We ignore anything but strings
+					if(is_string($item))
+					{
+						$db_data[$key] = htmlentities($item);
+					}
+				}
+			}
+			else
+			{
+				$db_data = htmlentities($db_data);
+			}
+		}
+		return $db_data;
 	}
 }
 //Let's make an instance of our object takes care of everything
 $bcn_admin = new bcn_admin;
 /**
- * Exists for legacy compatibility. Tells user to use bcn_display, function slated for removal in 3.1.
+ * Exists for legacy "compatibility". Tells user to use bcn_display, function slated for removal in 3.1.
  */
 function breadcrumb_nav_xt_display()
 {
 	echo "Please use bcn_display instead of breadcrumb_nav_xt_display";
 }
 /**
- * A wrapper for the internal function in the class, please directly acess the admin class instead
+ * A wrapper for the internal function in the class
  * 
  * @param  (bool)   $linked Whether to allow hyperlinks in the trail or not.
  */
