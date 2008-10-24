@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT - Core
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This plug-in provides direct access to the bcn_breadcrumb_trail class without using the administrative interface. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.0.0
+Version: 3.0.1
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -86,7 +86,7 @@ class bcn_breadcrumb_trail
 	//Default constructor
 	function bcn_breadcrumb_trail()
 	{
-		$this->version = "3.0.0";
+		$this->version = "3.0.1";
 		//Initilize the trail as an array
 		$this->trail = array();
 		//Initilize with default option values
@@ -245,8 +245,10 @@ class bcn_breadcrumb_trail
 		//We need to treat post and page attachment hierachy differently
 		if($bcn_parent->post_type == "page")
 		{
+			//Grab the page on front ID for page_parents
+			$bcn_frontpage = get_option('page_on_front');
 			//Place the rest of the page hierachy
-			$this->page_parents($bcn_parent_id);
+			$this->page_parents($bcn_parent_id, $bcn_frontpage);
 		}
 		else
 		{
@@ -648,15 +650,17 @@ class bcn_breadcrumb_trail
 		global $post;
 		if(get_option('show_on_front') == "page")
 		{
+			//We'll have to check if this ID is valid, e.g. user has specified a posts page
+			$posts_id = get_option("page_for_posts");
 			//We only need the "blog" portion on members of the blog, not searches, pages or 404s
-			if(is_single() || is_archive() || is_author() || is_home())
+			if((is_single() || is_archive() || is_author() || is_home()) && $posts_id != NULL)
 			{
 				//Add new breadcrumb to the trail
 				$this->trail[] = new bcn_breadcrumb();
 				//Figure out where we placed the crumb, make a nice pointer to it
 				$bcn_breadcrumb = &$this->trail[count($this->trail) - 1];
 				//Get the blog page ID
-				$post = get_post(get_option("page_for_posts"));
+				$post = get_post($posts_id);
 				//Setup the title
 				$bcn_breadcrumb->title = apply_filters("the_title", $post->post_title);
 				if(is_home())
@@ -685,7 +689,7 @@ class bcn_breadcrumb_trail
 					$this->page_parents($post->post_parent, $bcn_frontpage);
 				}
 			}
-			//Sometimes we don't have a home breadcrumb in the trail
+			//Sometimes we don't have a blog breadcrumb in the trail
 			if($this->opt['home_display'])
 			{
 				//Add new breadcrumb to the trail

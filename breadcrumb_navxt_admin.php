@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT - Adminstration Interface
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This enables the administrative interface for specifying the output of the breadcrumb trail. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.0.0
+Version: 3.0.1
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -44,7 +44,7 @@ class bcn_admin
 	function bcn_admin()
 	{
 		//Setup our internal version
-		$this->version = "3.0.0";
+		$this->version = "3.0.1";
 		//We'll let the fail fataly if the class isn't there as we depend on it
 		$this->breadcrumb_trail = new bcn_breadcrumb_trail;
 		//Installation Script hook
@@ -82,6 +82,8 @@ class bcn_admin
 	{
 		//Call our little security function
 		$this->security();
+		//Initilize the options
+		$this->breadcrumb_trail = new bcn_breadcrumb_trail;
 		//Reduce db queries by saving this
 		$db_version = $this->get_option('bcn_version');
 		//If our version is not the same as in the db, time to update
@@ -89,103 +91,8 @@ class bcn_admin
 		{
 			//Split up the db version into it's components
 			list($major, $minor, $release) = explode('.', $db_version);
-			//For upgrading from 2.2.x betas
-			if($major < 3 && $major > 1 && $minor > 1)
-			{
-				//Migrate over stuff
-				$this->breadcrumb_trail->opt['home_display'] = str2bool(get_option('bcn_home_display'));
-				$this->breadcrumb_trail->opt['home_title'] = get_option('bcn_home_title');
-				$this->breadcrumb_trail->opt['home_anchor'] = get_option('bcn_home_anchor');
-				$this->breadcrumb_trail->opt['blog_anchor'] = get_option('bcn_blog_anchor');
-				$this->breadcrumb_trail->opt['separator'] = get_option('bcn_separator');
-				$this->breadcrumb_trail->opt['max_title_length'] = get_option('bcn_max_title_length');
-				$this->breadcrumb_trail->opt['current_item_linked'] = str2bool(get_option('bcn_current_item_linked'));
-				$this->breadcrumb_trail->opt['current_item_anchor'] = get_option('bcn_current_item_anchor');
-				$this->breadcrumb_trail->opt['current_item_prefix'] = get_option('bcn_current_item_prefix');
-				$this->breadcrumb_trail->opt['current_item_suffix'] = get_option('bcn_current_item_suffix');
-				$this->breadcrumb_trail->opt['paged_prefix'] = get_option('bcn_paged_prefix');
-				$this->breadcrumb_trail->opt['paged_suffix'] = get_option('bcn_paged_suffix');
-				$this->breadcrumb_trail->opt['paged_display'] = str2bool(get_option('bcn_paged_display'));
-				$this->breadcrumb_trail->opt['page_prefix'] = get_option('bcn_page_prefix');
-				$this->breadcrumb_trail->opt['page_suffix'] = get_option('bcn_page_suffix');
-				$this->breadcrumb_trail->opt['page_anchor'] = get_option('bcn_page_anchor');
-				$this->breadcrumb_trail->opt['post_prefix'] = get_option('bcn_post_prefix');
-				$this->breadcrumb_trail->opt['post_suffix'] = get_option('bcn_post_suffix');
-				$this->breadcrumb_trail->opt['post_anchor'] = get_option('bcn_post_anchor');
-				$this->breadcrumb_trail->opt['post_taxonomy_display'] = str2bool(get_option('bcn_post_taxonomy_display'));
-				$this->breadcrumb_trail->opt['post_taxonomy_type'] = get_option('bcn_post_taxonomy_type');
-				$this->breadcrumb_trail->opt['attachment_prefix'] = get_option('bcn_attachment_prefix');
-				$this->breadcrumb_trail->opt['attachment_suffix'] = get_option('bcn_attachment_suffix');
-				$this->breadcrumb_trail->opt['404_prefix'] = get_option('bcn_404_prefix');
-				$this->breadcrumb_trail->opt['404_suffix'] = get_option('bcn_404_suffix');
-				$this->breadcrumb_trail->opt['404_title'] = get_option('bcn_404_title');
-				$this->breadcrumb_trail->opt['search_prefix'] = get_option('bcn_search_prefix');
-				$this->breadcrumb_trail->opt['search_suffix'] = get_option('bcn_search_suffix');
-				$this->breadcrumb_trail->opt['tag_prefix'] = get_option('bcn_tag_prefix');
-				$this->breadcrumb_trail->opt['tag_suffix'] = get_option('bcn_tag_suffix');
-				$this->breadcrumb_trail->opt['tag_anchor'] = get_option('bcn_tag_anchor');
-				$this->breadcrumb_trail->opt['author_prefix'] = get_option('bcn_author_prefix');
-				$this->breadcrumb_trail->opt['author_suffix'] = get_option('bcn_author_suffix');
-				$this->breadcrumb_trail->opt['author_display'] = get_option('bcn_author_display');
-				$this->breadcrumb_trail->opt['category_prefix'] = get_option('bcn_category_prefix');
-				$this->breadcrumb_trail->opt['category_suffix'] = get_option('bcn_category_suffix');
-				$this->breadcrumb_trail->opt['category_anchor'] = get_option('bcn_category_anchor');
-				$this->breadcrumb_trail->opt['archive_category_prefix'] = get_option('bcn_archive_category_prefix');
-				$this->breadcrumb_trail->opt['archive_category_suffix'] = get_option('bcn_archive_category_suffix');
-				$this->breadcrumb_trail->opt['archive_tag_prefix'] = get_option('bcn_archive_tag_prefix');
-				$this->breadcrumb_trail->opt['archive_tag_suffix'] = get_option('bcn_archive_tag_suffix');
-				$this->breadcrumb_trail->opt['date_anchor'] = get_option('bcn_date_anchor');
-				$this->breadcrumb_trail->opt['archive_date_prefix'] = get_option('bcn_archive_date_prefix');
-				$this->breadcrumb_trail->opt['archive_date_suffix'] = get_option('bcn_archive_date_suffix');
-				//Now remove the old options
-				delete_option('bcn_trail_linked');
-				delete_option('bcn_home_display');
-				delete_option('bcn_home_title');
-				delete_option('bcn_home_anchor');
-				delete_option('bcn_blog_anchor');
-				delete_option('bcn_max_title_length');
-				delete_option('bcn_separator');
-				delete_option('bcn_search_prefix');
-				delete_option('bcn_search_suffix');
-				delete_option('bcn_author_prefix');
-				delete_option('bcn_author_suffix');
-				delete_option('bcn_author_display');
-				delete_option('bcn_page_prefix');
-				delete_option('bcn_page_suffix');
-				delete_option('bcn_page_anchor');
-				delete_option('bcn_archive_category_prefix');
-				delete_option('bcn_archive_category_suffix');
-				delete_option('bcn_archive_tag_prefix');
-				delete_option('bcn_archive_tag_suffix');
-				delete_option('bcn_attachment_prefix');
-				delete_option('bcn_attachment_suffix');
-				delete_option('bcn_404_prefix');
-				delete_option('bcn_404_suffix');
-				delete_option('bcn_404_title');
-				delete_option('bcn_current_item_linked');
-				delete_option('bcn_current_item_anchor');
-				delete_option('bcn_current_item_prefix');
-				delete_option('bcn_current_item_suffix');
-				delete_option('bcn_paged_display');
-				delete_option('bcn_paged_prefix');
-				delete_option('bcn_paged_suffix');
-				delete_option('bcn_post_prefix');
-				delete_option('bcn_post_suffix');
-				delete_option('bcn_post_taxonomy_type');
-				delete_option('bcn_post_taxonomy_display');
-				delete_option('bcn_post_anchor');
-				delete_option('bcn_category_prefix');
-				delete_option('bcn_category_suffix');
-				delete_option('bcn_category_anchor');
-				delete_option('bcn_tag_prefix');
-				delete_option('bcn_tag_suffix');
-				delete_option('bcn_tag_anchor');
-				delete_option('bcn_archive_date_prefix');
-				delete_option('bcn_archive_date_suffix');
-				delete_option('bcn_date_anchor');
-			}
-			//For upgrading from 2.1.x
-			if($major <= 2 && $minor <= 1 && $release <= 4)
+			//For upgrading from 2.x.x
+			if($major < 3)
 			{
 				//Upgrade to a current option
 				$this->breadcrumb_trail->opt['home_title'] = get_option('bcn_title_blog');
@@ -1026,13 +933,13 @@ class bcn_admin
 					//We ignore anything but strings
 					if(is_string($item))
 					{
-						$db_data[$key] = htmlentities($item);
+						$db_data[$key] = htmlentities($item, ENT_COMPAT, "UTF-8");
 					}
 				}
 			}
 			else
 			{
-				$db_data = htmlentities($db_data);
+				$db_data = htmlentities($item, ENT_COMPAT, "UTF-8");
 			}
 		}
 		return $db_data;
