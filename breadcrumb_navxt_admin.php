@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT - Adminstration Interface
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This enables the administrative interface for specifying the output of the breadcrumb trail. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.0.1
+Version: 3.0.2
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -44,8 +44,8 @@ class bcn_admin
 	function bcn_admin()
 	{
 		//Setup our internal version
-		$this->version = "3.0.1";
-		//We'll let the fail fataly if the class isn't there as we depend on it
+		$this->version = "3.0.2";
+		//We'll let it fail fataly if the class isn't there as we depend on it
 		$this->breadcrumb_trail = new bcn_breadcrumb_trail;
 		//Installation Script hook
 		add_action('activate_breadcrumb-navxt/breadcrumb_navxt_admin.php', array(&$this, 'install'));
@@ -92,72 +92,93 @@ class bcn_admin
 			//Split up the db version into it's components
 			list($major, $minor, $release) = explode('.', $db_version);
 			//For upgrading from 2.x.x
-			if($major < 3)
+			if($major == 2)
 			{
 				//Upgrade to a current option
-				$this->breadcrumb_trail->opt['home_title'] = get_option('bcn_title_blog');
-				$this->breadcrumb_trail->opt['home_display'] =  get_option('bcn_home_display');
-				$this->breadcrumb_trail->opt['404_title'] = get_option('bcn_title_404');
-				$this->breadcrumb_trail->opt['post_taxonomy_type'] = get_option('bcn_singleblogpost_taxonomy');
-				$this->breadcrumb_trail->opt['post_taxonomy_display'] = get_option('bcn_singleblogpost_taxonomy_display');
-				$this->breadcrumb_trail->opt['category_prefix'] = get_option('bcn_singleblogpost_category_prefix');
-				$this->breadcrumb_trail->opt['category_suffix'] = get_option('bcn_singleblogpost_category_suffix');
-				$this->breadcrumb_trail->opt['tag_prefix'] = get_option('bcn_singleblogpost_tag_prefix');
-				$this->breadcrumb_trail->opt['tag_suffix'] = get_option('bcn_singleblogpost_tag_suffix');
-				$this->breadcrumb_trail->opt['current_item_linked'] = get_option('bcn_link_current_item');
-				$this->breadcrumb_trail->opt['post_prefix'] = get_option('bcn_singleblogpost_prefix');
-				$this->breadcrumb_trail->opt['post_suffix'] = get_option('bcn_singleblogpost_suffix');
-				$this->breadcrumb_trail->opt['current_item_prefix'] = get_option('bcn_singleblogpost_style_prefix');
-				$this->breadcrumb_trail->opt['current_item_suffix'] = get_option('bcn_singleblogpost_style_suffix');
-				$this->breadcrumb_trail->opt['max_title_length'] = get_option('bcn_posttitle_maxlen');
-				delete_option('bcn_preserve');
-				delete_option('bcn_static_frontpage');
-				delete_option('bcn_url_blog');
-				delete_option('bcn_home_display');
-				delete_option('bcn_home_link');
-				delete_option('bcn_title_home');
-				delete_option('bcn_title_blog');
-				delete_option('bcn_separator');
-				delete_option('bcn_search_prefix');
-				delete_option('bcn_search_suffix');
-				delete_option('bcn_author_prefix');
-				delete_option('bcn_author_suffix');
-				delete_option('bcn_author_display');
-				delete_option('bcn_singleblogpost_prefix');
-				delete_option('bcn_singleblogpost_suffix');
-				delete_option('bcn_page_prefix');
-				delete_option('bcn_page_suffix');
-				delete_option('bcn_urltitle_prefix');
-				delete_option('bcn_urltitle_suffix');
-				delete_option('bcn_archive_category_prefix');
-				delete_option('bcn_archive_category_suffix');
-				delete_option('bcn_archive_date_prefix');
-				delete_option('bcn_archive_date_suffix');
-				delete_option('bcn_archive_date_format');
-				delete_option('bcn_attachment_prefix');
-				delete_option('bcn_attachment_suffix');
-				delete_option('bcn_archive_tag_prefix');
-				delete_option('bcn_archive_tag_suffix');
-				delete_option('bcn_title_404');
-				delete_option('bcn_link_current_item');
-				delete_option('bcn_current_item_urltitle');
-				delete_option('bcn_current_item_style_prefix');
-				delete_option('bcn_current_item_style_suffix');
-				delete_option('bcn_posttitle_maxlen');
-				delete_option('bcn_paged_display');
-				delete_option('bcn_paged_prefix');
-				delete_option('bcn_paged_suffix');
-				delete_option('bcn_singleblogpost_taxonomy');
-				delete_option('bcn_singleblogpost_taxonomy_display');
-				delete_option('bcn_singleblogpost_category_prefix');
-				delete_option('bcn_singleblogpost_category_suffix');
-				delete_option('bcn_singleblogpost_tag_prefix');
-				delete_option('bcn_singleblogpost_tag_suffix');
+				$this->breadcrumb_trail->opt['home_title'] = $this->get_option('bcn_title_blog');
+				$this->breadcrumb_trail->opt['home_display'] =  $this->get_option('bcn_home_display');
+				$this->breadcrumb_trail->opt['404_title'] = $this->get_option('bcn_title_404');
+				$this->breadcrumb_trail->opt['post_taxonomy_type'] = $this->get_option('bcn_singleblogpost_taxonomy');
+				$this->breadcrumb_trail->opt['post_taxonomy_display'] = $this->get_option('bcn_singleblogpost_taxonomy_display');
+				$this->breadcrumb_trail->opt['category_prefix'] = $this->get_option('bcn_singleblogpost_category_prefix');
+				$this->breadcrumb_trail->opt['category_suffix'] = $this->get_option('bcn_singleblogpost_category_suffix');
+				$this->breadcrumb_trail->opt['tag_prefix'] = $this->get_option('bcn_singleblogpost_tag_prefix');
+				$this->breadcrumb_trail->opt['tag_suffix'] = $this->get_option('bcn_singleblogpost_tag_suffix');
+				$this->breadcrumb_trail->opt['current_item_linked'] = $this->get_option('bcn_link_current_item');
+				$this->breadcrumb_trail->opt['post_prefix'] = $this->get_option('bcn_singleblogpost_prefix');
+				$this->breadcrumb_trail->opt['post_suffix'] = $this->get_option('bcn_singleblogpost_suffix');
+				$this->breadcrumb_trail->opt['current_item_prefix'] = $this->get_option('bcn_singleblogpost_style_prefix');
+				$this->breadcrumb_trail->opt['current_item_suffix'] = $this->get_option('bcn_singleblogpost_style_suffix');
+				$this->breadcrumb_trail->opt['max_title_length'] = $this->get_option('bcn_posttitle_maxlen');
+				$this->delete_option('bcn_preserve');
+				$this->delete_option('bcn_static_frontpage');
+				$this->delete_option('bcn_url_blog');
+				$this->delete_option('bcn_home_display');
+				$this->delete_option('bcn_home_link');
+				$this->delete_option('bcn_title_home');
+				$this->delete_option('bcn_title_blog');
+				$this->delete_option('bcn_separator');
+				$this->delete_option('bcn_search_prefix');
+				$this->delete_option('bcn_search_suffix');
+				$this->delete_option('bcn_author_prefix');
+				$this->delete_option('bcn_author_suffix');
+				$this->delete_option('bcn_author_display');
+				$this->delete_option('bcn_singleblogpost_prefix');
+				$this->delete_option('bcn_singleblogpost_suffix');
+				$this->delete_option('bcn_page_prefix');
+				$this->delete_option('bcn_page_suffix');
+				$this->delete_option('bcn_urltitle_prefix');
+				$this->delete_option('bcn_urltitle_suffix');
+				$this->delete_option('bcn_archive_category_prefix');
+				$this->delete_option('bcn_archive_category_suffix');
+				$this->delete_option('bcn_archive_date_prefix');
+				$this->delete_option('bcn_archive_date_suffix');
+				$this->delete_option('bcn_archive_date_format');
+				$this->delete_option('bcn_attachment_prefix');
+				$this->delete_option('bcn_attachment_suffix');
+				$this->delete_option('bcn_archive_tag_prefix');
+				$this->delete_option('bcn_archive_tag_suffix');
+				$this->delete_option('bcn_title_404');
+				$this->delete_option('bcn_link_current_item');
+				$this->delete_option('bcn_current_item_urltitle');
+				$this->delete_option('bcn_current_item_style_prefix');
+				$this->delete_option('bcn_current_item_style_suffix');
+				$this->delete_option('bcn_posttitle_maxlen');
+				$this->delete_option('bcn_paged_display');
+				$this->delete_option('bcn_paged_prefix');
+				$this->delete_option('bcn_paged_suffix');
+				$this->delete_option('bcn_singleblogpost_taxonomy');
+				$this->delete_option('bcn_singleblogpost_taxonomy_display');
+				$this->delete_option('bcn_singleblogpost_category_prefix');
+				$this->delete_option('bcn_singleblogpost_category_suffix');
+				$this->delete_option('bcn_singleblogpost_tag_prefix');
+				$this->delete_option('bcn_singleblogpost_tag_suffix');
 			}
 			//Always have to update the version
 			$this->update_option('bcn_version', $this->version);
 			//Store the options
 			$this->add_option('bcn_options', $this->breadcrumb_trail->opt);
+		}
+		//Check if we have valid anchors
+		if($temp = $this->get_option('bcn_options'))
+		{
+			//Missing the blog anchor is a bug from 3.0.0/3.0.1 so we soft error that one
+			if(strlen($temp['blog_anchor']) == 0)
+			{
+				$temp['blog_anchor'] = $this->breadcrumb_trail->opt['blog_anchor'];
+				$this->update_option('bcn_options', $temp);
+			}
+			else if(strlen($temp['home_anchor']) == 0 || 
+				strlen($temp['blog_anchor']) == 0 || 
+				strlen($temp['page_anchor']) == 0 || 
+				strlen($temp['post_anchor']) == 0 || 
+				strlen($temp['tag_anchor']) == 0 ||
+				strlen($temp['date_anchor']) == 0 ||
+				strlen($temp['category_anchor']) == 0)
+			{
+				$this->delete_option('bcn_options');
+				$this->add_option('bcn_options', $this->breadcrumb_trail->opt);
+			}
 		}
 	}
 	/**
@@ -238,16 +259,17 @@ class bcn_admin
 	 * 
 	 * Outputs the breadcrumb trail
 	 * 
+	 * @param  (bool)   $return Whether to return or echo the trail.
 	 * @param  (bool)   $linked Whether to allow hyperlinks in the trail or not.
 	 */
-	function display($linked = true)
+	function display($return = false, $linked = true)
 	{
 		//Update our internal settings
 		$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
 		//Generate the breadcrumb trail
 		$this->breadcrumb_trail->fill();
 		//Display the breadcrumb trail
-		$this->breadcrumb_trail->display(false, $linked);
+		$this->breadcrumb_trail->display($return, $linked);
 	}
 	/**
 	 * filter_plugin_actions
@@ -318,7 +340,8 @@ class bcn_admin
 			</div>
 			<?php 
 		} ?>
-		<div class="wrap"><h2><?php _e('Breadcrumb NavXT Settings', 'breadcrumb_navxt'); ?></h2>
+		<div class="wrap">
+			<h2><?php _e('Breadcrumb NavXT Settings', 'breadcrumb_navxt'); ?></h2>
 		<p><?php 
 			printf(__('Tips for the settings are located below select options. Please refer to the %sdocumentation%s for more information.', 'breadcrumb_navxt'), 
 			'<a title="Go to the Breadcrumb NavXT online documentation" href="http://mtekk.weblogs.us/code/breadcrumb-navxt/breadcrumb-navxt-doc/">', '</a>'); 
@@ -411,7 +434,14 @@ class bcn_admin
 							<?php _e('The anchor template for the blog breadcrumb, used only in static front page environments.', 'breadcrumb_navxt'); ?>
 						</td>
 					</tr> 
-					<?php } ?>
+					<?php
+					}
+					//Still need to have a field for the blog anchor, so we'll hide it
+					else
+					{
+						?><input type="hidden" name="blog_anchor" id="blog_anchor" value="<?php echo $this->breadcrumb_trail->opt['blog_anchor']; ?>" size="60" /><?php
+					}
+					?>
 				</table>
 			</fieldset>
 			<fieldset id="current" class="bcn_options">
@@ -870,15 +900,19 @@ class bcn_admin
 	 */
 	function add_option($key, $value)
 	{
-		//If in a WPMU environment
-		if(function_exists('get_current_site'))
-		{
-			return add_blog_option(get_current_site()->id, $key, $value);
-		}
-		else
-		{
-			return add_option($key, $value);
-		}
+		return add_option($key, $value);
+	}
+	/**
+	 * delete_option
+	 *
+	 * This removes the option name, WPMU safe
+	 *
+	 * @param (string) key name of the option to remove
+	 * @return (bool)
+	 */
+	function delete_option($key)
+	{
+		return delete_option($key);
 	}
 	/**
 	 * update_option
@@ -891,15 +925,7 @@ class bcn_admin
 	 */
 	function update_option($key, $value)
 	{
-		//If in a WPMU environment
-		if(function_exists('get_current_site'))
-		{
-			return update_blog_option(get_current_site()->id, $key, $value);
-		}
-		else
-		{
-			return update_option($key, $value);
-		}
+		return update_option($key, $value);
 	}
 	/**
 	 * get_option
@@ -913,15 +939,7 @@ class bcn_admin
 	 */
 	function get_option($key, $safe = false)
 	{
-		//If in a WPMU environment
-		if(function_exists('get_current_site'))
-		{
-			$db_data = get_blog_option(get_current_site()->id, $key);
-		}
-		else
-		{
-			$db_data = get_option($key);
-		}
+		$db_data = get_option($key);
 		if($safe)
 		{
 			//If we get an array, we should loop through all of its members
@@ -957,11 +975,12 @@ function breadcrumb_nav_xt_display()
 /**
  * A wrapper for the internal function in the class
  * 
+ * @param  (bool)   $return Whether to return or echo the trail.
  * @param  (bool)   $linked Whether to allow hyperlinks in the trail or not.
  */
-function bcn_display($linked = true)
+function bcn_display($return = false, $linked = true)
 {
 	global $bcn_admin;
-	$bcn_admin->display($linked);
+	$bcn_admin->display($return, $linked);
 }
 ?>

@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT - Core
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This plug-in provides direct access to the bcn_breadcrumb_trail class without using the administrative interface. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.0.1
+Version: 3.0.2
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -86,7 +86,7 @@ class bcn_breadcrumb_trail
 	//Default constructor
 	function bcn_breadcrumb_trail()
 	{
-		$this->version = "3.0.1";
+		$this->version = "3.0.2";
 		//Initilize the trail as an array
 		$this->trail = array();
 		//Initilize with default option values
@@ -423,10 +423,10 @@ class bcn_breadcrumb_trail
 		$bcn_breadcrumb->prefix = $this->opt['category_prefix'];
 		//Assign the suffix
 		$bcn_breadcrumb->suffix = $this->opt['category_suffix'];
-		//Get the current category object
+		//Get the current category object, filter applied within this call
 		$bcn_category = get_category($id);
-		//Setup the title, throw it through a filter
-		$bcn_breadcrumb->title = apply_filters("get_category", $bcn_category->cat_name);
+		//Setup the title
+		$bcn_breadcrumb->title = $bcn_category->cat_name;
 		//Figure out the anchor for the first category
 		$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_category_link($bcn_category->cat_ID), $this->opt['category_anchor']));
 		//We want this to be linked
