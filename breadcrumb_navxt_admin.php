@@ -3,11 +3,11 @@
 Plugin Name: Breadcrumb NavXT - Adminstration Interface
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This enables the administrative interface for specifying the output of the breadcrumb trail. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.0.2
+Version: 3.1.0
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
-/*  Copyright 2007-2008  John Havlik  (email : mtekkmonkey@gmail.com)
+/*  Copyright 2007-2009  John Havlik  (email : mtekkmonkey@gmail.com)
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -44,13 +44,22 @@ class bcn_admin
 	function bcn_admin()
 	{
 		//Setup our internal version
-		$this->version = "3.0.2";
+		$this->version = "3.1.0";
 		//We'll let it fail fataly if the class isn't there as we depend on it
 		$this->breadcrumb_trail = new bcn_breadcrumb_trail;
 		//Installation Script hook
 		add_action('activate_breadcrumb-navxt/breadcrumb_navxt_admin.php', array(&$this, 'install'));
+		//Uninstallation Script hook
+		if(function_exists('register_uninstall_hook'))
+		{
+			register_uninstall_hook(__FILE__, array(&$this, 'uninstall'));
+		}
 		//WordPress Admin interface hook
 		add_action('admin_menu', array(&$this, 'add_page'));
+		//WordPress Admin headder hook
+		add_action('admin_head', array(&$this, 'admin_head'));
+		//WordPress JS enquery hook
+		add_action('wp_print_scripts', array(&$this, 'javascript'));
 		//WordPress Hook for the widget
 		add_action('plugins_loaded', array(&$this, 'register_widget'));
 		//Admin Options hook
@@ -76,7 +85,7 @@ class bcn_admin
 	/**
 	 * install
 	 * 
-	 * This setsup and upgrades the database settings, runs on every activation
+	 * This sets up and upgrades the database settings, runs on every activation
 	 */
 	function install()
 	{
@@ -154,6 +163,12 @@ class bcn_admin
 				$this->delete_option('bcn_singleblogpost_tag_prefix');
 				$this->delete_option('bcn_singleblogpost_tag_suffix');
 			}
+			else if($major == 3 && $minor == 0)
+			{
+				//Update our internal settings
+				$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
+				$this->breadcrumb_trail->opt['search_anchor'] = __('<a title="Go to the first page of search results for %title%." href="%link%">','breadcrumb_navxt');
+			}
 			//Always have to update the version
 			$this->update_option('bcn_version', $this->version);
 			//Store the options
@@ -180,6 +195,20 @@ class bcn_admin
 				$this->add_option('bcn_options', $this->breadcrumb_trail->opt);
 			}
 		}
+	}
+	/**
+	 * uninstall
+	 * 
+	 * This removes database settings upon deletion of the plugin from WordPress
+	 */
+	function uninstall()
+	{
+		//Call our little security function
+		$this->security();
+		//Remove the option array setting
+		$this->delete_option('bcn_options');
+		//Remove the version setting
+		$this->delete_option('bcn_version');
 	}
 	/**
 	 * update
@@ -230,6 +259,7 @@ class bcn_admin
 		//Search page settings
 		$this->breadcrumb_trail->opt['search_prefix'] = bcn_get('search_prefix');
 		$this->breadcrumb_trail->opt['search_suffix'] = bcn_get('search_suffix');
+		$this->breadcrumb_trail->opt['search_anchor'] = bcn_get('search_anchor');
 		//Tag settings
 		$this->breadcrumb_trail->opt['tag_prefix'] = bcn_get('tag_prefix');
 		$this->breadcrumb_trail->opt['tag_suffix'] = bcn_get('tag_suffix');
@@ -340,11 +370,10 @@ class bcn_admin
 			</div>
 			<?php 
 		} ?>
-		<div class="wrap">
-			<h2><?php _e('Breadcrumb NavXT Settings', 'breadcrumb_navxt'); ?></h2>
+		<div class="wrap"><h2><?php _e('Breadcrumb NavXT Settings', 'breadcrumb_navxt'); ?></h2>
 		<p><?php 
 			printf(__('Tips for the settings are located below select options. Please refer to the %sdocumentation%s for more information.', 'breadcrumb_navxt'), 
-			'<a title="Go to the Breadcrumb NavXT online documentation" href="http://mtekk.weblogs.us/code/breadcrumb-navxt/breadcrumb-navxt-doc/">', '</a>'); 
+			'<a title="' . __('Go to the Breadcrumb NavXT online documentation', 'breadcrumb_navxt') . '" href="http://mtekk.weblogs.us/code/breadcrumb-navxt/breadcrumb-navxt-doc/">', '</a>'); 
 		?></p>
 		<form action="options-general.php?page=breadcrumb-navxt" method="post" id="bcn_admin_options">
 			<?php wp_nonce_field('bcn_admin_options');?>
@@ -354,38 +383,11 @@ class bcn_admin
 				<table class="form-table">
 					<tr valign="top">
 						<th scope="row">
-							<?php _e('Home Breadcrumb', 'breadcrumb_navxt'); ?>						
-						</th>
-						<td>
-							<p>
-								<label>
-									<input name="home_display" type="radio" value="false" class="togx" <?php checked(false, $this->breadcrumb_trail->opt['home_display']); ?> />
-									<?php _e('Leave the home breadcrumb out of the trail.', 'breadcrumb_navxt'); ?>
-								</label>
-							</p>
-							<p>
-								<label>
-									<input name="home_display" type="radio" value="true" class="togx" <?php checked(true, $this->breadcrumb_trail->opt['home_display']); ?> />
-									<?php _e('Place the home breadcrumb in the trail.', 'breadcrumb_navxt'); ?>	
-								</label>
-								<ul>
-									<li>
-										<label for="home_title">
-											<?php _e('Home Title: ','breadcrumb_navxt');?>
-											<input type="text" name="home_title" id="home_title" value="<?php echo $this->breadcrumb_trail->opt['home_title']; ?>" size="20" />			
-										</label>
-									</li>
-								</ul>							
-							</p>													
-						</td>
-					</tr>		
-					<tr valign="top">
-						<th scope="row">
 							<label for="separator"><?php _e('Breadcrumb Separator', 'breadcrumb_navxt'); ?></label>
 						</th>
 						<td>
 							<input type="text" name="separator" id="separator" value="<?php echo $this->breadcrumb_trail->opt['separator']; ?>" size="32" /><br />
-							<?php _e('Placed in between each breadcrumb.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('Placed in between each breadcrumb.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -394,6 +396,25 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="max_title_length" id="max_title_length" value="<?php echo $this->breadcrumb_trail->opt['max_title_length'];?>" size="10" />
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<?php _e('Home Breadcrumb', 'breadcrumb_navxt'); ?>						
+						</th>
+						<td>
+							<label>
+								<input name="home_display" type="checkbox" id="current_item_linked" value="true" <?php checked(true, $this->breadcrumb_trail->opt['home_display']); ?> />
+								<?php _e('Place the home breadcrumb in the trail.', 'breadcrumb_navxt'); ?>				
+							</label><br />
+							<ul>
+								<li>
+									<label for="home_title">
+										<?php _e('Home Title: ','breadcrumb_navxt');?>
+										<input type="text" name="home_title" id="home_title" value="<?php echo $this->breadcrumb_trail->opt['home_title']; ?>" size="20" />
+									</label>
+								</li>
+							</ul>							
 						</td>
 					</tr>
 					<tr valign="top">
@@ -418,7 +439,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="home_anchor" id="home_anchor" value="<?php echo $this->breadcrumb_trail->opt['home_anchor']; ?>" size="60" /><br />
-							<?php _e('The anchor template for the home breadcrumb.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('The anchor template for the home breadcrumb.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<?php 
@@ -431,17 +452,10 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="blog_anchor" id="blog_anchor" value="<?php echo $this->breadcrumb_trail->opt['blog_anchor']; ?>" size="60" /><br />
-							<?php _e('The anchor template for the blog breadcrumb, used only in static front page environments.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('The anchor template for the blog breadcrumb, used only in static front page environments.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr> 
-					<?php
-					}
-					//Still need to have a field for the blog anchor, so we'll hide it
-					else
-					{
-						?><input type="hidden" name="blog_anchor" id="blog_anchor" value="<?php echo $this->breadcrumb_trail->opt['blog_anchor']; ?>" size="60" /><?php
-					}
-					?>
+					<?php } ?>
 				</table>
 			</fieldset>
 			<fieldset id="current" class="bcn_options">
@@ -464,7 +478,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="current_item_prefix" id="current_item_prefix" value="<?php echo $this->breadcrumb_trail->opt['current_item_prefix']; ?>" size="32" /><br />
-							<?php _e('This is always placed in front of the last breadcrumb in the trail, before any other prefixes for that breadcrumb.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('This is always placed in front of the last breadcrumb in the trail, before any other prefixes for that breadcrumb.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -473,7 +487,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="current_item_suffix" id="current_item_suffix" value="<?php echo $this->breadcrumb_trail->opt['current_item_suffix']; ?>" size="32" /><br />
-							<?php _e('This is always placed after the last breadcrumb in the trail, and after any other prefixes for that breadcrumb.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('This is always placed after the last breadcrumb in the trail, and after any other prefixes for that breadcrumb.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -482,7 +496,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="current_item_anchor" id="current_item_anchor" value="<?php echo $this->breadcrumb_trail->opt['current_item_anchor']; ?>" size="60" /><br />
-							<?php _e('The anchor template for current item breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('The anchor template for current item breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -494,7 +508,7 @@ class bcn_admin
 								<input name="paged_display" type="checkbox" id="paged_display" value="true" <?php checked(true, $this->breadcrumb_trail->opt['paged_display']); ?> />
 								<?php _e('Include the paged breadcrumb in the breadcrumb trail.', 'breadcrumb_navxt'); ?>
 							</label><br />
-							<?php _e('Indicates that the user is on a page other than the first on paginated posts/pages.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('Indicates that the user is on a page other than the first on paginated posts/pages.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -540,7 +554,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="post_anchor" id="post_anchor" value="<?php echo $this->breadcrumb_trail->opt['post_anchor']; ?>" size="60" /><br />
-							<?php _e('The anchor template for post breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('The anchor template for post breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -550,30 +564,26 @@ class bcn_admin
 						<td>
 							<label for="post_taxonomy_display">
 								<input name="post_taxonomy_display" type="checkbox" id="post_taxonomy_display" value="true" <?php checked(true, $this->breadcrumb_trail->opt['post_taxonomy_display']); ?> />
-								<?php _e('Show the taxonomy leading to a post in the breadcrumb trail.', 'breadcrumb_navxt'); ?>							
+								<?php _e('Show the taxonomy leading to a post in the breadcrumb trail.', 'breadcrumb_navxt'); ?>
 							</label>							
 						</td>
 					</tr>
 					<tr valign="top">
 						<th scope="row">
-							<p><?php _e('Post Taxonomy', 'breadcrumb_navxt'); ?></p>
+							<?php _e('Post Taxonomy', 'breadcrumb_navxt'); ?>
 						</th>
 						<td>
-							<p>
-								<label>
-									<input name="post_taxonomy_type" type="radio" value="category" class="togx" <?php checked('category', $this->breadcrumb_trail->opt['post_taxonomy_type']); ?> />
-									<?php _e('Categories'); ?>
-								</label>
-							</p>
-							<p>
-								<label>
-									<input name="post_taxonomy_type" type="radio" value="tag" class="togx" <?php checked('tag', $this->breadcrumb_trail->opt['post_taxonomy_type']); ?> />
-									<?php _e('Tags'); ?>								
-								</label>
-							</p>
-							<p>
-								<?php _e('The taxonomy which the breadcrumb trail will show.', 'breadcrumb_navxt'); ?>
-							</p>														
+							<label>
+								<input name="post_taxonomy_type" type="radio" value="category" class="togx" <?php checked('category', $this->breadcrumb_trail->opt['post_taxonomy_type']); ?> />
+								<?php _e('Categories'); ?>
+							</label>
+							<br/>
+							<label>
+								<input name="post_taxonomy_type" type="radio" value="tag" class="togx" <?php checked('tag', $this->breadcrumb_trail->opt['post_taxonomy_type']); ?> />
+								<?php _e('Tags'); ?>								
+							</label>
+							<br/>
+							<span class="setting-description"><?php _e('The taxonomy which the breadcrumb trail will show.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -583,7 +593,7 @@ class bcn_admin
 						<td>
 							<input type="text" name="page_prefix" id="page_prefix" value="<?php echo $this->breadcrumb_trail->opt['page_prefix']; ?>" size="32" />
 						</td>
-				</tr>
+					</tr>
 					<tr valign="top">
 						<th scope="row">
 							<label for="page_suffix"><?php _e('Page Suffix', 'breadcrumb_navxt'); ?></label>
@@ -598,7 +608,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="page_anchor" id="page_anchor" value="<?php echo $this->breadcrumb_trail->opt['page_anchor']; ?>" size="60" /><br />
-							<?php _e('The anchor template for page breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('The anchor template for page breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -624,29 +634,11 @@ class bcn_admin
 				<table class="form-table">
 					<tr valign="top">
 						<th scope="row">
-							<label for="archive_category_prefix"><?php _e('Archive by Category Prefix', 'breadcrumb_navxt'); ?></label>
-						</th>
-						<td>
-							<input type="text" name="archive_category_prefix" id="archive_category_prefix" value="<?php echo $this->breadcrumb_trail->opt['archive_category_prefix']; ?>" size="32" /><br />
-							<?php _e('Applied before the title of the current item breadcrumb on an archive by cateogry page.', 'breadcrumb_navxt'); ?>
-						</td>
-					</tr>
-					<tr valign="top">
-						<th scope="row">
-							<label for="archive_category_suffix"><?php _e('Archive by Category Suffix', 'breadcrumb_navxt'); ?></label>
-						</th>
-						<td>
-							<input type="text" name="archive_category_suffix" id="archive_category_suffix" value="<?php echo $this->breadcrumb_trail->opt['archive_category_suffix']; ?>" size="32" /><br />
-							<?php _e('Applied after the title of the current item breadcrumb on an archive by cateogry page.', 'breadcrumb_navxt'); ?>
-						</td>
-					</tr>
-					<tr valign="top">
-						<th scope="row">
 							<label for="category_prefix"><?php _e('Category Prefix', 'breadcrumb_navxt'); ?></label>
 						</th>
 						<td>
 							<input type="text" name="category_prefix" id="category_prefix" value="<?php echo $this->breadcrumb_trail->opt['category_prefix']; ?>" size="32" /><br />
-							<?php _e('Applied before the anchor on all category breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('Applied before the anchor on all category breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -655,7 +647,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="category_suffix" id="category_suffix" value="<?php echo $this->breadcrumb_trail->opt['category_suffix']; ?>" size="32" /><br />
-							<?php _e('Applied after the anchor on all category breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('Applied after the anchor on all category breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -664,7 +656,25 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="category_anchor" id="category_anchor" value="<?php echo $this->breadcrumb_trail->opt['category_anchor']; ?>" size="60" /><br />
-							<?php _e('The anchor template for category breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('The anchor template for category breadcrumbs.', 'breadcrumb_navxt'); ?></span>
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="archive_category_prefix"><?php _e('Archive by Category Prefix', 'breadcrumb_navxt'); ?></label>
+						</th>
+						<td>
+							<input type="text" name="archive_category_prefix" id="archive_category_prefix" value="<?php echo $this->breadcrumb_trail->opt['archive_category_prefix']; ?>" size="32" /><br />
+							<span class="setting-description"><?php _e('Applied before the title of the current item breadcrumb on an archive by cateogry page.', 'breadcrumb_navxt'); ?></span>
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="archive_category_suffix"><?php _e('Archive by Category Suffix', 'breadcrumb_navxt'); ?></label>
+						</th>
+						<td>
+							<input type="text" name="archive_category_suffix" id="archive_category_suffix" value="<?php echo $this->breadcrumb_trail->opt['archive_category_suffix']; ?>" size="32" /><br />
+							<span class="setting-description"><?php _e('Applied after the title of the current item breadcrumb on an archive by cateogry page.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 				</table>
@@ -674,29 +684,11 @@ class bcn_admin
 				<table class="form-table">
 					<tr valign="top">
 						<th scope="row">
-							<label for="archive_tag_prefix"><?php _e('Archive by Tag Prefix', 'breadcrumb_navxt'); ?></label>
-						</th>
-						<td>
-							<input type="text" name="archive_tag_prefix" id="archive_tag_prefix" value="<?php echo $this->breadcrumb_trail->opt['archive_tag_prefix']; ?>" size="32" /><br />
-							<?php _e('Applied before the title of the current item breadcrumb on an archive by tag page.', 'breadcrumb_navxt'); ?>
-						</td>
-					</tr>
-					<tr valign="top">
-						<th scope="row">
-							<label for="archive_tag_suffix"><?php _e('Archive by Tag Suffix', 'breadcrumb_navxt'); ?></label>
-						</th>
-						<td>
-							<input type="text" name="archive_tag_suffix" id="archive_tag_suffix" value="<?php echo $this->breadcrumb_trail->opt['archive_tag_suffix']; ?>" size="32" /><br />
-							<?php _e('Applied after the title of the current item breadcrumb on an archive by tag page.', 'breadcrumb_navxt'); ?>
-						</td>
-					</tr>
-					<tr valign="top">
-						<th scope="row">
 							<label for="tag_prefix"><?php _e('Tag Prefix', 'breadcrumb_navxt'); ?></label>
 						</th>
 						<td>
 							<input type="text" name="tag_prefix" id="tag_prefix" value="<?php echo $this->breadcrumb_trail->opt['tag_prefix']; ?>" size="32" /><br />
-							<?php _e('Applied before the anchor on all tag breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('Applied before the anchor on all tag breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -705,7 +697,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="tag_suffix" id="tag_suffix" value="<?php echo $this->breadcrumb_trail->opt['tag_suffix']; ?>" size="32" /><br />
-							<?php _e('Applied after the anchor on all tag breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('Applied after the anchor on all tag breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -714,7 +706,25 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="tag_anchor" id="tag_anchor" value="<?php echo $this->breadcrumb_trail->opt['tag_anchor']; ?>" size="60" /><br />
-							<?php _e('The anchor template for tag breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('The anchor template for tag breadcrumbs.', 'breadcrumb_navxt'); ?></span>
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="archive_tag_prefix"><?php _e('Archive by Tag Prefix', 'breadcrumb_navxt'); ?></label>
+						</th>
+						<td>
+							<input type="text" name="archive_tag_prefix" id="archive_tag_prefix" value="<?php echo $this->breadcrumb_trail->opt['archive_tag_prefix']; ?>" size="32" /><br />
+							<span class="setting-description"><?php _e('Applied before the title of the current item breadcrumb on an archive by tag page.', 'breadcrumb_navxt'); ?></span>
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="archive_tag_suffix"><?php _e('Archive by Tag Suffix', 'breadcrumb_navxt'); ?></label>
+						</th>
+						<td>
+							<input type="text" name="archive_tag_suffix" id="archive_tag_suffix" value="<?php echo $this->breadcrumb_trail->opt['archive_tag_suffix']; ?>" size="32" /><br />
+							<span class="setting-description"><?php _e('Applied after the title of the current item breadcrumb on an archive by tag page.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 				</table>
@@ -728,7 +738,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="archive_date_prefix" id="archive_date_prefix" value="<?php echo $this->breadcrumb_trail->opt['archive_date_prefix']; ?>" size="32" /><br />
-							<?php _e('Applied before the anchor on all date breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('Applied before the anchor on all date breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -737,7 +747,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="archive_date_suffix" id="archive_date_suffix" value="<?php echo $this->breadcrumb_trail->opt['archive_date_suffix']; ?>" size="32" /><br />
-							<?php _e('Applied after the anchor on all date breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('Applied after the anchor on all date breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -746,7 +756,7 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="date_anchor" id="date_anchor" value="<?php echo $this->breadcrumb_trail->opt['date_anchor']; ?>" size="60" /><br />
-							<?php _e('The anchor template for date breadcrumbs.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('The anchor template for date breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 				</table>
@@ -778,7 +788,7 @@ class bcn_admin
 							<select name="author_display" id="author_display">
 								<?php $this->select_options('author_display', array("display_name", "nickname", "first_name", "last_name")); ?>
 							</select><br />
-							<?php _e('display_name uses the name specified in "Display name publicly as" under the user profile the others correspond to options in the user profile.', 'breadcrumb_navxt'); ?>
+							<span class="setting-description"><?php _e('display_name uses the name specified in "Display name publicly as" under the user profile the others correspond to options in the user profile.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -795,6 +805,15 @@ class bcn_admin
 						</th>
 						<td>
 							<input type="text" name="search_suffix" id="search_suffix" value="<?php echo $this->breadcrumb_trail->opt['search_suffix']; ?>" size="32" />
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="search_anchor"><?php _e('Search Anchor', 'breadcrumb_navxt'); ?></label>
+						</th>
+						<td>
+							<input type="text" name="search_anchor" id="search_anchor" value="<?php echo $this->breadcrumb_trail->opt['search_anchor']; ?>" size="60" /><br />
+							<span class="setting-description"><?php _e('The anchor template for search breadcrumbs, used only when the search results span several pages.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
@@ -824,7 +843,7 @@ class bcn_admin
 				</table>
 			</fieldset>
 			</div>
-			<p class="submit"><input type="submit" name="bcn_admin_options" value="<?php _e('Save Changes') ?>" /></p>
+			<p class="submit"><input type="submit" class="button-primary" name="bcn_admin_options" value="<?php _e('Save Changes') ?>" /></p>
 		</form>
 		</div>
 		<?php
@@ -840,7 +859,14 @@ class bcn_admin
 		//Manditory before widget junk
 		echo $before_widget;
 		//Display the breadcrumb trial
-		bcn_display();
+		if($this->breadcrumb_trail->trail[0] != NULL)
+		{
+			$this->breadcrumb_trail->display();
+		}
+		else
+		{
+			$this->display();
+		}
 		//Manditory after widget junk
 		echo $after_widget;
 	}
@@ -962,16 +988,100 @@ class bcn_admin
 		}
 		return $db_data;
 	}
+	/**
+	 * admin_head
+	 *
+	 * Adds in the JavaScript and CSS for the tabs in the adminsitrative interface
+	 *
+	 */
+	function admin_head()
+	{
+		?>
+<style type="text/css">
+	/**
+	 * Tabbed Admin Page (CSS)
+	 * 
+	 * @see Breadcrumb NavXT (Wordpress Plugin)
+	 * @author Tom Klingenberg 
+	 * @colordef #c6d9e9 light-blue (older tabs border color, obsolete)
+	 * @colordef #dfdfdf light-grey (tabs border color)
+	 * @colordef #f9f9f9 very-light-grey (admin standard background color)
+	 * @colordef #fff    white (active tab background color)
+	 */
+#hasadmintabs ul.ui-tabs-nav {border-bottom:1px solid #dfdfdf; font-size:12px; height:29px; list-style-image:none; list-style-position:outside; list-style-type:none; margin:13px 0 0; overflow:visible; padding:0 0 0 8px;}
+#hasadmintabs ul.ui-tabs-nav li {display:block; float:left; line-height:200%; list-style-image:none; list-style-position:outside; list-style-type:none; margin:0; padding:0; position:relative; text-align:center; white-space:nowrap; width:auto;}
+#hasadmintabs ul.ui-tabs-nav li a {background:transparent none no-repeat scroll 0 50%; border-bottom:1px solid #dfdfdf; display:block; float:left; line-height:28px; padding:1px 13px 0; position:relative; text-decoration:none;}
+#hasadmintabs ul.ui-tabs-nav li.ui-tabs-selected a{-moz-border-radius-topleft:4px; -moz-border-radius-topright:4px;border:1px solid #dfdfdf; border-bottom-color:#f9f9f9; color:#333333; font-weight:normal; padding:0 12px;}
+#hasadmintabs ul.ui-tabs-nav a:focus, a:active {outline-color:-moz-use-text-color; outline-style:none; outline-width:medium; }
+</style>
+<script type="text/javascript">
+/* <![CDATA[ */
+	/**
+	 * Tabbed Admin Page (javascript/jQuery)
+	 *
+	 * unobtrusive approach to add tabbed forms into
+	 * the wordpress admin panel
+	 *
+	 * @see Breadcrumb NavXT (Wordpress Plugin)
+	 * @author Tom Klingenberg
+	 * @uses jQuery
+	 * @uses ui.core
+	 * @uses ui.tabs
+	 */
+	 
+	jQuery(function() 
+	{
+		bcn_tabulator_init();		
+	 });
+	 
+	/**
+	 * Tabulator Bootup
+	 */
+	function bcn_tabulator_init()
+	{
+		/* if this is not the breadcrumb admin page, quit */
+		if (!jQuery("#hasadmintabs").length) return;
+
+		/* init markup for tabs */
+		jQuery('#hasadmintabs').prepend("<ul><\/ul>");
+		jQuery('#hasadmintabs > fieldset').each(function(i)
+		{
+		    id      = jQuery(this).attr('id');
+		    caption = jQuery(this).find('h3').text();
+		    jQuery('#hasadmintabs > ul').append('<li><a href="#'+id+'"><span>'+caption+"<\/span><\/a><\/li>");
+		    jQuery(this).find('h3').hide();
+			// jQuery(this).addClass('tabs-container');
+	    });
+		
+		/* init the tabs plugin */
+	    jQuery("#hasadmintabs > ul").tabs();
+
+		/* handler for openeing the last tab after submit (compability version) */
+		jQuery('#hasadmintabs ul a').click(function(i){
+			var form = jQuery('#bcn_admin_options');
+			form.attr("action", (form.attr("action")).split('#', 1) + jQuery(this).attr('href'));
+		});
+	}
+/* ]]> */
+</script>
+<?php
+	}
+	/**
+	 * javascript
+	 *
+	 * Queues up JS dependencies (jquery) for the tabs
+	 */
+	function javascript()
+	{
+		//Only if we are in the dashboard do we need this
+		if(is_admin())
+		{
+			wp_enqueue_script('jquery-ui-tabs');
+		}
+	}
 }
 //Let's make an instance of our object takes care of everything
 $bcn_admin = new bcn_admin;
-/**
- * Exists for legacy "compatibility". Tells user to use bcn_display, function slated for removal in 3.1.
- */
-function breadcrumb_nav_xt_display()
-{
-	echo "Please use bcn_display instead of breadcrumb_nav_xt_display";
-}
 /**
  * A wrapper for the internal function in the class
  * 

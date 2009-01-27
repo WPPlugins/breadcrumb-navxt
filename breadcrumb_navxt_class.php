@@ -3,11 +3,11 @@
 Plugin Name: Breadcrumb NavXT - Core
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This plug-in provides direct access to the bcn_breadcrumb_trail class without using the administrative interface. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.0.2
+Version: 3.1.0
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
-/*  Copyright 2007-2008  John Havlik  (email : mtekkmonkey@gmail.com)
+/*  Copyright 2007-2009  John Havlik  (email : mtekkmonkey@gmail.com)
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -86,33 +86,35 @@ class bcn_breadcrumb_trail
 	//Default constructor
 	function bcn_breadcrumb_trail()
 	{
-		$this->version = "3.0.2";
+		$this->version = "3.1.0";
 		//Initilize the trail as an array
 		$this->trail = array();
+		//Load the translation domain as the next part needs it
+		load_plugin_textdomain($domain = 'breadcrumb_navxt', $path = PLUGINDIR . '/breadcrumb-navxt');
 		//Initilize with default option values
 		$this->opt = array
 		(
 			//Should the home page be shown
 			'home_display' => true,
 			//Title displayed when is_home() returns true
-			'home_title' => 'Blog',
+			'home_title' => __('Blog','breadcrumb_navxt'),
 			//The anchor template for the home page, this is global, two keywords are available %link% and %title%
-			'home_anchor' => '<a title="Go to %title%." href="%link%">',
+			'home_anchor' => __('<a title="Go to %title%." href="%link%">','breadcrumb_navxt'),
 			//The anchor template for the blog page only in static front page mode, this is global, two keywords are available %link% and %title%
-			'blog_anchor' => '<a title="Go to %title%." href="%link%">',
+			'blog_anchor' => __('<a title="Go to %title%." href="%link%">','breadcrumb_navxt'),
 			//The prefix for page breadcrumbs, place on all page elements and inside of current_item prefix
 			'home_prefix' => '',
 			//The suffix for page breadcrumbs, place on all page elements and inside of current_item suffix
 			'home_suffix' => '',
 			//Separator that is placed between each item in the breadcrumb trial, but not placed before
 			//the first and not after the last breadcrumb
-			'separator' => ' &gt; ',
+			'separator' => '&nbsp;&gt;&nbsp;',
 			//The maximum title lenght
 			'max_title_length' => 0,
 			//Current item options, really only applies to static pages and posts unless other current items are linked
 			'current_item_linked' => false,
 			//The anchor template for current items, this is global, two keywords are available %link% and %title%
-			'current_item_anchor' => '<a title="Reload the current page." href="%link%">',
+			'current_item_anchor' => __('<a title="Reload the current page." href="%link%">','breadcrumb_navxt'),
 			//The prefix for current items allows separate styling of the current location breadcrumb
 			'current_item_prefix' => '',
 			//The suffix for current items allows separate styling of the current location breadcrumb
@@ -123,7 +125,7 @@ class bcn_breadcrumb_trail
 			//The suffix for page breadcrumbs, place on all page elements and inside of current_item suffix
 			'page_suffix' => '',
 			//The anchor template for page breadcrumbs, two keywords are available %link% and %title%
-			'page_anchor' => '<a title="Go to %title%." href="%link%">',
+			'page_anchor' => __('<a title="Go to %title%." href="%link%">','breadcrumb_navxt'),
 			//Paged options
 			//The prefix for paged breadcrumbs, place on all page elements and inside of current_item prefix
 			'paged_prefix' => '',
@@ -137,7 +139,7 @@ class bcn_breadcrumb_trail
 			//The suffix for post breadcrumbs, place on all page elements and inside of current_item suffix
 			'post_suffix' => '',
 			//The anchor template for post breadcrumbs, two keywords are available %link% and %title%
-			'post_anchor' => '<a title="Go to %title%." href="%link%">',
+			'post_anchor' => __('<a title="Go to %title%." href="%link%">','breadcrumb_navxt'),
 			//Should the trail include the taxonomy of the post
 			'post_taxonomy_display' => true,
 			//What taxonomy should be shown leading to the post, tag or category
@@ -153,22 +155,24 @@ class bcn_breadcrumb_trail
 			//The suffix for 404 breadcrumbs, place on all page elements and inside of current_item suffix
 			'404_suffix' => '',
 			//The text to be shown in the breadcrumb for a 404 page
-			'404_title' => '404',
+			'404_title' => __('404','breadcrumb_navxt'),
 			//Search page options
 			//The prefix for search breadcrumbs, place on all page elements and inside of current_item prefix
-			'search_prefix' => 'Search results for &#39;',
+			'search_prefix' => __('Search results for &#39;','breadcrumb_navxt'),
 			//The suffix for search breadcrumbs, place on all page elements and inside of current_item suffix
 			'search_suffix' => '&#39;',
+			//The anchor template for search breadcrumbs, two keywords are available %link% and %title%
+			'search_anchor' => __('<a title="Go to the first page of search results for %title%." href="%link%">','breadcrumb_navxt'),
 			//Tag related stuff
 			//The prefix for tag breadcrumbs, place on all page elements and inside of current_item prefix
 			'tag_prefix' => '',
 			//The suffix for tag breadcrumbs, place on all page elements and inside of current_item suffix
 			'tag_suffix' => '',
 			//The anchor template for tag breadcrumbs, two keywords are available %link% and %title%
-			'tag_anchor' => '<a title="Go to the %title% tag archives." href="%link%">',
+			'tag_anchor' => __('<a title="Go to the %title% tag archives." href="%link%">','breadcrumb_navxt'),
 			//Author page stuff
 			//The prefix for author breadcrumbs, place on all page elements and inside of current_item prefix
-			'author_prefix' => 'Articles by: ',
+			'author_prefix' => __('Articles by: ','breadcrumb_navxt'),
 			//The suffix for author breadcrumbs, place on all page elements and inside of current_item suffix
 			'author_suffix' => '',
 			//Which of the various WordPress display types should the author crumb display
@@ -179,17 +183,17 @@ class bcn_breadcrumb_trail
 			//The suffix for category breadcrumbs, place on all page elements and inside of current_item suffix
 			'category_suffix' => '',
 			//The anchor template for category breadcrumbs, two keywords are available %link% and %title%
-			'category_anchor' => '<a title="Go to the %title% category archives." href="%link%">',
+			'category_anchor' => __('<a title="Go to the %title% category archives." href="%link%">','breadcrumb_navxt'),
 			//Archives related settings
 			//Prefix for category archives, place inside of both the current_item prefix and the category_prefix
-			'archive_category_prefix' => 'Archive by category &#39;',
+			'archive_category_prefix' => __('Archive by category &#39;','breadcrumb_navxt'),
 			//Suffix for category archives, place inside of both the current_item suffix and the category_suffix
 			'archive_category_suffix' => '&#39;',
 			//Prefix for tag archives, place inside of the current_item prefix
-			'archive_tag_prefix' => 'Archive by tag &#39;',
+			'archive_tag_prefix' => __('Archive by tag &#39;','breadcrumb_navxt'),
 			//Suffix for tag archives, place inside of the current_item suffix
 			'archive_tag_suffix' => '&#39;',
-			'date_anchor' => '<a title="Go to the %title% archives." href="%link%">',
+			'date_anchor' => __('<a title="Go to the %title% archives." href="%link%">','breadcrumb_navxt'),
 			//Prefix for date archives, place inside of the current_item prefix
 			'archive_date_prefix' => '',
 			//Suffix for date archives, place inside of the current_item suffix
@@ -217,6 +221,16 @@ class bcn_breadcrumb_trail
 		$bcn_breadcrumb->suffix = $this->opt['search_suffix'] . $this->opt['current_item_suffix'];
 		//Assign the title
 		$bcn_breadcrumb->title = wp_specialchars($s, 1);
+		//If we're paged, let's link to the first page
+		if(is_paged() && $this->opt['paged_display'])
+		{
+			//Figure out the hyperlink for the anchor
+			$url = get_settings('home'). "?s=" . str_replace(" ", "+", wp_specialchars($s, 1));
+			//Figure out the anchor for the search
+			$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", $url, $this->opt['search_anchor']));
+			//We want this to be linked
+			$bcn_breadcrumb->linked = true;
+		}
 	}
 	/**
 	 * do_attachment
@@ -459,11 +473,19 @@ class bcn_breadcrumb_trail
 		//Assign the title
 		$bcn_breadcrumb->title = single_cat_title("", false);	
 		//Simmilar to using $post, but for things $post doesn't cover
-		$bcn_object = $wp_query->get_queried_object();
-		//Get parents of current category
-		if($bcn_object->category_parent)
+		$bcn_category = $wp_query->get_queried_object();
+		//If we're paged, let's link to the first page
+		if(is_paged() && $this->opt['paged_display'])
 		{
-			$this->category_parents($bcn_object->category_parent);
+			//Figure out the anchor for current category
+			$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_category_link($bcn_category->cat_ID), $this->opt['category_anchor']));
+			//We want this to be linked
+			$bcn_breadcrumb->linked = true;
+		}
+		//Get parents of current category
+		if($bcn_category->category_parent)
+		{
+			$this->category_parents($bcn_category->category_parent);
 		}
 	}
 	/**
@@ -485,7 +507,17 @@ class bcn_breadcrumb_trail
 		//Assign the suffix
 		$bcn_breadcrumb->suffix = $this->opt['archive_tag_suffix'] . $this->opt['current_item_suffix'];
 		//Assign the title
-		$bcn_breadcrumb->title = single_tag_title("", false);	
+		$bcn_breadcrumb->title = single_tag_title("", false);
+		//If we're paged, let's link to the first page
+		if(is_paged() && $this->opt['paged_display'])
+		{
+			//Simmilar to using $post, but for things $post doesn't cover
+			$bcn_tag = $wp_query->get_queried_object();
+			//Figure out the anchor for current category
+			$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_tag_link($bcn_tag->term_id), $this->opt['tag_anchor']));
+			//We want this to be linked
+			$bcn_breadcrumb->linked = true;
+		}
 	}
 	/**
 	 * do_archive_by_date
@@ -510,6 +542,14 @@ class bcn_breadcrumb_trail
 			$bcn_breadcrumb->suffix = $this->opt['archive_date_suffix'] . $this->opt['current_item_suffix'];
 			//Assign the title
 			$bcn_breadcrumb->title = get_the_time('d');
+			//If we're paged, let's link to the first page
+			if(is_paged() && $this->opt['paged_display'])
+			{
+				//Deal with the anchor
+				$bcn_breadcrumb->anchor = str_replace("%title%", get_the_time('F') . " " . $bcn_breadcrumb->title . ", " . get_the_time('Y'), str_replace("%link%", get_day_link(get_the_time('Y'), get_the_time('m'), $bcn_breadcrumb->title), $this->opt['date_anchor']));
+				//Yes we want this linked
+				$bcn_breadcrumb->linked = true;
+			}
 			//Next add in the month breadcrumb
 			//Add new breadcrumb to the trail
 			$this->trail[] = new bcn_breadcrumb();
@@ -534,10 +574,35 @@ class bcn_breadcrumb_trail
 			$bcn_breadcrumb->suffix = $this->opt['archive_date_suffix'] . $this->opt['current_item_suffix'];
 			//Assign the title
 			$bcn_breadcrumb->title = get_the_time('F');
+			//If we're paged, let's link to the first page
+			if(is_paged() && $this->opt['paged_display'])
+			{
+				//Deal with the anchor
+				$bcn_breadcrumb->anchor = str_replace("%title%", get_the_time('F') . " " . get_the_time('Y'), str_replace("%link%", get_month_link(get_the_time('Y'), get_the_time('m')), $this->opt['date_anchor']));
+				//Yes we want this linked
+				$bcn_breadcrumb->linked = true;
+			}
 		}
-		if(is_month() || is_day())
+		//Next add in the year breadcrumb
+		if(is_year())
+		{	
+			//Assign the prefix
+			$bcn_breadcrumb->prefix = $this->opt['current_item_prefix'] . $this->opt['archive_date_prefix'];
+			//Assign the suffix
+			$bcn_breadcrumb->suffix = $this->opt['archive_date_suffix'] . $this->opt['current_item_suffix'];
+			//Assign the title
+			$bcn_breadcrumb->title = get_the_time('Y');
+			//If we're paged, let's link to the first page
+			if(is_paged() && $this->opt['paged_display'])
+			{
+				//Deal with the anchor
+				$bcn_breadcrumb->anchor = str_replace("%title%", get_the_time('Y'), str_replace("%link%", get_year_link(get_the_time('Y')), $this->opt['date_anchor']));
+				//Yes we want this linked
+				$bcn_breadcrumb->linked = true;
+			}
+		}
+		else
 		{
-			//Next add in the year breadcrumb
 			//Add new breadcrumb to the trail
 			$this->trail[] = new bcn_breadcrumb();
 			//Figure out where we placed the crumb, make a nice pointer to it
@@ -552,15 +617,6 @@ class bcn_breadcrumb_trail
 			$bcn_breadcrumb->anchor = str_replace("%title%", get_the_time('Y'), str_replace("%link%", get_year_link(get_the_time('Y')), $this->opt['date_anchor']));
 			//Yes we want this linked
 			$bcn_breadcrumb->linked = true;
-		}
-		else
-		{
-			//Assign the prefix
-			$bcn_breadcrumb->prefix = $this->opt['current_item_prefix'] . $this->opt['archive_date_prefix'];
-			//Assign the suffix
-			$bcn_breadcrumb->suffix = $this->opt['archive_date_suffix'] . $this->opt['current_item_suffix'];
-			//Assign the title
-			$bcn_breadcrumb->title = get_the_time('Y');
 		}
 	}
 	/**
@@ -637,6 +693,14 @@ class bcn_breadcrumb_trail
 		$bcn_breadcrumb->prefix = $this->opt['current_item_prefix'] . $this->opt['home_prefix'];
 		//Assign the suffix
 		$bcn_breadcrumb->suffix = $this->opt['home_suffix'] . $this->opt['current_item_suffix'];
+		//If we're paged, let's link to the first page
+		if(is_paged() && $this->opt['paged_display'])
+		{
+			//Figure out the anchor for home page
+			$bcn_breadcrumb->anchor = str_replace("%title%", $this->opt['home_title'], str_replace("%link%", get_option('home'), $this->opt['home_anchor']));
+			//We want this to be linked
+			$bcn_breadcrumb->linked = true;
+		}
 	}
 	/**
 	 * do_home
@@ -663,7 +727,7 @@ class bcn_breadcrumb_trail
 				$post = get_post($posts_id);
 				//Setup the title
 				$bcn_breadcrumb->title = apply_filters("the_title", $post->post_title);
-				if(is_home())
+				if(is_home() && (!is_paged() || !$this->opt['paged_display']))
 				{
 					//Assign the prefix
 					$bcn_breadcrumb->prefix = $this->opt['current_item_prefix'] . $this->opt['page_prefix'];
@@ -777,9 +841,7 @@ class bcn_breadcrumb_trail
 	function fill()
 	{
 		global $wpdb, $post, $wp_query, $bcn_version, $paged;
-		////////////////////////////////////
 		//Do specific opperations for the various page types
-		////////////////////////////////////
 		//Check if this isn't the first of a multi paged item
 		if(is_paged() && $this->opt['paged_display'])
 		{
@@ -799,49 +861,41 @@ class bcn_breadcrumb_trail
 		{
 			$this->do_search();
 		}
-		////////////////////////////////////
 		//For pages
 		else if(is_page())
 		{
 			$this->do_page();
 		}
-		////////////////////////////////////
 		//For post/page attachments
 		else if(is_attachment())
 		{
 			$this->do_attachment();
 		}
-		////////////////////////////////////
 		//For blog posts
 		else if(is_single())
 		{
 			$this->do_post();
 		}
-		////////////////////////////////////
 		//For author pages
 		else if(is_author())
 		{
 			$this->do_author();
 		}
-		////////////////////////////////////
 		//For category based archives
 		else if(is_archive() && is_category())
 		{
 			$this->do_archive_by_category();
 		}
-		////////////////////////////////////
 		//For date based archives
 		else if(is_archive() && is_date())
 		{
 			$this->do_archive_by_date();
 		}
-		////////////////////////////////////
 		//For tag based archives
 		else if(is_archive() && is_tag())
 		{
 			$this->do_archive_by_tag();
 		}
-		////////////////////////////////////
 		//For 404 pages
 		else if(is_404())
 		{
