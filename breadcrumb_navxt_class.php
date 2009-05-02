@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT - Core
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This plug-in provides direct access to the bcn_breadcrumb_trail class without using the administrative interface. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.1.0
+Version: 3.2.0
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -86,7 +86,7 @@ class bcn_breadcrumb_trail
 	//Default constructor
 	function bcn_breadcrumb_trail()
 	{
-		$this->version = "3.1.0";
+		$this->version = "3.2.0";
 		//Initilize the trail as an array
 		$this->trail = array();
 		//Load the translation domain as the next part needs it
@@ -97,24 +97,24 @@ class bcn_breadcrumb_trail
 			//Should the home page be shown
 			'home_display' => true,
 			//Title displayed when is_home() returns true
-			'home_title' => __('Blog','breadcrumb_navxt'),
+			'home_title' => __('Blog', 'breadcrumb_navxt'),
 			//The anchor template for the home page, this is global, two keywords are available %link% and %title%
-			'home_anchor' => __('<a title="Go to %title%." href="%link%">','breadcrumb_navxt'),
+			'home_anchor' => __('<a title="Go to %title%." href="%link%">', 'breadcrumb_navxt'),
 			//The anchor template for the blog page only in static front page mode, this is global, two keywords are available %link% and %title%
-			'blog_anchor' => __('<a title="Go to %title%." href="%link%">','breadcrumb_navxt'),
+			'blog_anchor' => __('<a title="Go to %title%." href="%link%">', 'breadcrumb_navxt'),
 			//The prefix for page breadcrumbs, place on all page elements and inside of current_item prefix
 			'home_prefix' => '',
 			//The suffix for page breadcrumbs, place on all page elements and inside of current_item suffix
 			'home_suffix' => '',
 			//Separator that is placed between each item in the breadcrumb trial, but not placed before
 			//the first and not after the last breadcrumb
-			'separator' => '&nbsp;&gt;&nbsp;',
+			'separator' => ' &gt; ',
 			//The maximum title lenght
 			'max_title_length' => 0,
 			//Current item options, really only applies to static pages and posts unless other current items are linked
 			'current_item_linked' => false,
 			//The anchor template for current items, this is global, two keywords are available %link% and %title%
-			'current_item_anchor' => __('<a title="Reload the current page." href="%link%">','breadcrumb_navxt'),
+			'current_item_anchor' => __('<a title="Reload the current page." href="%link%">', 'breadcrumb_navxt'),
 			//The prefix for current items allows separate styling of the current location breadcrumb
 			'current_item_prefix' => '',
 			//The suffix for current items allows separate styling of the current location breadcrumb
@@ -125,7 +125,7 @@ class bcn_breadcrumb_trail
 			//The suffix for page breadcrumbs, place on all page elements and inside of current_item suffix
 			'page_suffix' => '',
 			//The anchor template for page breadcrumbs, two keywords are available %link% and %title%
-			'page_anchor' => __('<a title="Go to %title%." href="%link%">','breadcrumb_navxt'),
+			'page_anchor' => __('<a title="Go to %title%." href="%link%">', 'breadcrumb_navxt'),
 			//Paged options
 			//The prefix for paged breadcrumbs, place on all page elements and inside of current_item prefix
 			'paged_prefix' => '',
@@ -139,7 +139,7 @@ class bcn_breadcrumb_trail
 			//The suffix for post breadcrumbs, place on all page elements and inside of current_item suffix
 			'post_suffix' => '',
 			//The anchor template for post breadcrumbs, two keywords are available %link% and %title%
-			'post_anchor' => __('<a title="Go to %title%." href="%link%">','breadcrumb_navxt'),
+			'post_anchor' => __('<a title="Go to %title%." href="%link%">', 'breadcrumb_navxt'),
 			//Should the trail include the taxonomy of the post
 			'post_taxonomy_display' => true,
 			//What taxonomy should be shown leading to the post, tag or category
@@ -155,24 +155,24 @@ class bcn_breadcrumb_trail
 			//The suffix for 404 breadcrumbs, place on all page elements and inside of current_item suffix
 			'404_suffix' => '',
 			//The text to be shown in the breadcrumb for a 404 page
-			'404_title' => __('404','breadcrumb_navxt'),
+			'404_title' => __('404', 'breadcrumb_navxt'),
 			//Search page options
 			//The prefix for search breadcrumbs, place on all page elements and inside of current_item prefix
-			'search_prefix' => __('Search results for &#39;','breadcrumb_navxt'),
+			'search_prefix' => __('Search results for &#39;', 'breadcrumb_navxt'),
 			//The suffix for search breadcrumbs, place on all page elements and inside of current_item suffix
 			'search_suffix' => '&#39;',
 			//The anchor template for search breadcrumbs, two keywords are available %link% and %title%
-			'search_anchor' => __('<a title="Go to the first page of search results for %title%." href="%link%">','breadcrumb_navxt'),
+			'search_anchor' => __('<a title="Go to the first page of search results for %title%." href="%link%">', 'breadcrumb_navxt'),
 			//Tag related stuff
 			//The prefix for tag breadcrumbs, place on all page elements and inside of current_item prefix
 			'tag_prefix' => '',
 			//The suffix for tag breadcrumbs, place on all page elements and inside of current_item suffix
 			'tag_suffix' => '',
 			//The anchor template for tag breadcrumbs, two keywords are available %link% and %title%
-			'tag_anchor' => __('<a title="Go to the %title% tag archives." href="%link%">','breadcrumb_navxt'),
+			'tag_anchor' => __('<a title="Go to the %title% tag archives." href="%link%">', 'breadcrumb_navxt'),
 			//Author page stuff
 			//The prefix for author breadcrumbs, place on all page elements and inside of current_item prefix
-			'author_prefix' => __('Articles by: ','breadcrumb_navxt'),
+			'author_prefix' => __('Articles by: ', 'breadcrumb_navxt'),
 			//The suffix for author breadcrumbs, place on all page elements and inside of current_item suffix
 			'author_suffix' => '',
 			//Which of the various WordPress display types should the author crumb display
@@ -183,17 +183,17 @@ class bcn_breadcrumb_trail
 			//The suffix for category breadcrumbs, place on all page elements and inside of current_item suffix
 			'category_suffix' => '',
 			//The anchor template for category breadcrumbs, two keywords are available %link% and %title%
-			'category_anchor' => __('<a title="Go to the %title% category archives." href="%link%">','breadcrumb_navxt'),
+			'category_anchor' => __('<a title="Go to the %title% category archives." href="%link%">', 'breadcrumb_navxt'),
 			//Archives related settings
 			//Prefix for category archives, place inside of both the current_item prefix and the category_prefix
-			'archive_category_prefix' => __('Archive by category &#39;','breadcrumb_navxt'),
+			'archive_category_prefix' => __('Archive by category &#39;', 'breadcrumb_navxt'),
 			//Suffix for category archives, place inside of both the current_item suffix and the category_suffix
 			'archive_category_suffix' => '&#39;',
 			//Prefix for tag archives, place inside of the current_item prefix
-			'archive_tag_prefix' => __('Archive by tag &#39;','breadcrumb_navxt'),
+			'archive_tag_prefix' => __('Archive by tag &#39;', 'breadcrumb_navxt'),
 			//Suffix for tag archives, place inside of the current_item suffix
 			'archive_tag_suffix' => '&#39;',
-			'date_anchor' => __('<a title="Go to the %title% archives." href="%link%">','breadcrumb_navxt'),
+			'date_anchor' => __('<a title="Go to the %title% archives." href="%link%">', 'breadcrumb_navxt'),
 			//Prefix for date archives, place inside of the current_item prefix
 			'archive_date_prefix' => '',
 			//Suffix for date archives, place inside of the current_item suffix
@@ -282,6 +282,13 @@ class bcn_breadcrumb_trail
 			$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_permalink($bcn_parent_id), $this->opt['post_anchor']));
 			//We want this to be linked
 			$bcn_breadcrumb->linked = true;
+			//Handle the post's taxonomy
+			$this->post_taxonomy($bcn_parent_id);
+			//If our max title length is greater than 0 we should do something
+			if($this->opt['max_title_length'] > 0)
+			{
+				$bcn_breadcrumb->title_trim($this->opt['max_title_length']);
+			}
 		}
 	}
 	/**
@@ -310,7 +317,7 @@ class bcn_breadcrumb_trail
 		if($bcn_authdisp == "display_name" || $bcn_authdisp == "nickname" || $bcn_authdisp == "first_name" || $bcn_authdisp == "last_name")
 		{
 			//Assign the title
-			$bcn_breadcrumb->title = apply_filters("the_author", $bcn_curauth->$bcn_authdisp);
+			$bcn_breadcrumb->title = apply_filters('the_author', $bcn_curauth->$bcn_authdisp);
 		}
 	}
 	/**
@@ -335,13 +342,13 @@ class bcn_breadcrumb_trail
 		//Use WordPress API, though a bit heavier than the old method, this will ensure compatibility with other plug-ins
 		$bcn_parent = get_post($id);
 		//Assign the title
-		$bcn_breadcrumb->title = apply_filters("the_title", $bcn_parent->post_title);
+		$bcn_breadcrumb->title = apply_filters('the_title', $bcn_parent->post_title);
 		//Assign the anchor properties
 		$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_permalink($id), $this->opt['page_anchor']));
 		//We want this to be linked
 		$bcn_breadcrumb->linked = true;
 		//Make sure the id is valid, and that we won't end up spinning in a loop
-		if($bcn_parent->post_parent && $id != $bcn_parent->post_parent && $frontpage != $bcn_parent->post_parent)
+		if($bcn_parent->post_parent >= 0 && $bcn_parent->post_parent != false && $id != $bcn_parent->post_parent && $frontpage != $bcn_parent->post_parent)
 		{
 			//If valid, recursivly call this function
 			$this->page_parents($bcn_parent->post_parent, $frontpage);
@@ -376,23 +383,62 @@ class bcn_breadcrumb_trail
 		}
 	}
 	/**
+	 * post_taxonomy
+	 * 
+	 * A Breadcrumb Trail Filling Function
+	 * 
+	 * This function fills breadcrumbs for any post taxonomy.
+	 * @param  (int)   $id The id of the post to figure out the taxonomy for.
+	 */
+	function post_taxonomy($id)
+	{
+		//Check to see if breadcrumbs for the taxonomy of the post needs to be generated
+		if($this->opt['post_taxonomy_display'])
+		{
+			//Figure out which taxonomy is desired
+			if($this->opt['post_taxonomy_type'] == "tag")
+			{
+				$this->post_tags($id);
+			}
+			else
+			{
+				//Fills the temp object to get the categories 
+				$bcn_object = get_the_category($id);
+				//Now find which one has a parent, pick the first one that does
+				$i = 0;
+				$bcn_use_category = 0;
+				foreach($bcn_object as $object)
+				{
+					//We want the first category hiearchy
+					if($object->category_parent > 0 && $bcn_use_category == 0)
+					{
+						$bcn_use_category = $i;
+					}
+					$i++;
+				}
+				//Fill out the category hiearchy
+				$this->category_parents($bcn_object[$bcn_use_category]->term_id);
+			}
+		}
+	}
+	/**
 	 * post_tag
 	 * 
 	 * A Breadcrumb Trail Filling Function
 	 * 
 	 * This functions fills a breadcrumb for the tags of a post
+	 * @param  (int)   $id The id of the post to find the tags for.
 	 * 
 	 * @TODO	Need to implement this cleaner, possibly a recursive object
 	 */
-	function post_tags()
+	function post_tags($id)
 	{
-		global $post;
 		//Add new breadcrumb to the trail
 		$this->trail[] = new bcn_breadcrumb();
 		//Figure out where we placed the crumb, make a nice pointer to it
 		$bcn_breadcrumb = &$this->trail[count($this->trail) - 1];
 		//Fills a temporary object with the tags for the post
-		$bcn_object = get_the_tags($post->ID);
+		$bcn_object = get_the_tags($id);
 		//Only process if we have tags
 		if(is_array($bcn_object))
 		{
@@ -400,7 +446,7 @@ class bcn_breadcrumb_trail
 			foreach($bcn_object as $tag)
 			{
 				//Run through a filter for good measure
-				$tag->name = apply_filters("get_tag", $tag->name);
+				$tag->name = apply_filters('get_tag', $tag->name);
 				//On the first run we don't need a separator
 				if($i)
 				{
@@ -415,7 +461,7 @@ class bcn_breadcrumb_trail
 		}
 		else
 		{
-			$bcn_breadcrumb->title = "Untaged";	
+			$bcn_breadcrumb->title = __('Untagged', 'breadcrumb_navxt');
 		}
 	}
 	/**
@@ -639,34 +685,8 @@ class bcn_breadcrumb_trail
 		$bcn_breadcrumb->suffix = $this->opt['post_suffix'] . $this->opt['current_item_suffix'];
 		//Assign the title
 		$bcn_breadcrumb->title = get_the_title();
-		//Check to see if breadcrumbs for the taxonomy of the post needs to be generated
-		if($this->opt['post_taxonomy_display'])
-		{
-			//Figure out which taxonomy is desired
-			if($this->opt['post_taxonomy_type'] == "tag")
-			{
-				$this->post_tags();
-			}
-			else
-			{
-				//Fills the temp object to get the categories 
-				$bcn_object = get_the_category();
-				//Now find which one has a parent, pick the first one that does
-				$i = 0;
-				$bcn_use_category = 0;
-				foreach($bcn_object as $object)
-				{
-					//We want the first category hiearchy
-					if($object->category_parent > 0 && $bcn_use_category == 0)
-					{
-						$bcn_use_category = $i;
-					}
-					$i++;
-				}
-				//Fill out the category hiearchy
-				$this->category_parents($bcn_object[$bcn_use_category]->term_id);
-			}
-		}
+		//Handle the post's taxonomy
+		$this->post_taxonomy($post->ID);
 		//If our max title length is greater than 0 we should do something
 		if($this->opt['max_title_length'] > 0)
 		{
@@ -715,7 +735,7 @@ class bcn_breadcrumb_trail
 		if(get_option('show_on_front') == "page")
 		{
 			//We'll have to check if this ID is valid, e.g. user has specified a posts page
-			$posts_id = get_option("page_for_posts");
+			$posts_id = get_option('page_for_posts');
 			//We only need the "blog" portion on members of the blog, not searches, pages or 404s
 			if((is_single() || is_archive() || is_author() || is_home()) && $posts_id != NULL)
 			{
@@ -726,7 +746,7 @@ class bcn_breadcrumb_trail
 				//Get the blog page ID
 				$post = get_post($posts_id);
 				//Setup the title
-				$bcn_breadcrumb->title = apply_filters("the_title", $post->post_title);
+				$bcn_breadcrumb->title = apply_filters('the_title', $post->post_title);
 				if(is_home() && (!is_paged() || !$this->opt['paged_display']))
 				{
 					//Assign the prefix
@@ -841,6 +861,10 @@ class bcn_breadcrumb_trail
 	function fill()
 	{
 		global $wpdb, $post, $wp_query, $bcn_version, $paged;
+		if(count($this->trail) > 0)
+		{
+			return null;
+		}
 		//Do specific opperations for the various page types
 		//Check if this isn't the first of a multi paged item
 		if(is_paged() && $this->opt['paged_display'])
@@ -906,34 +930,56 @@ class bcn_breadcrumb_trail
 		{
 			$this->do_home();
 		}
-		//We build the trail backwards the last thing to do is to get it back to normal order
-		krsort($this->trail);
 	}
 	/**
 	 * display
 	 * 
 	 * Breadcrumb Creation Function
 	 * 
-	 * This functions outputs or returns the breadcrumb trail.
+	 * This functions outputs or returns the breadcrumb trail in string form.
 	 *
-	 * @param  (bool)   $bcn_return Whether to return data or to echo it.
-	 * @param  (bool)   $bcn_linked Whether to allow hyperlinks in the trail or not.
+	 * @param  (bool)   $return Whether to return data or to echo it.
+	 * @param  (bool)   $linked Whether to allow hyperlinks in the trail or not.
+	 * @param  (bool)	$reverse Whether to reverse the output or not.
 	 * 
 	 * @return (void)   Void if Option to print out breadcrumb trail was chosen.
 	 * @return (string) String-Data of breadcrumb trail. 
 	 */
-	function display($bcn_return = false, $bcn_linked = true)
+	function display($return = false, $linked = true, $reverse = false)
 	{
 		global $bcn_version;
+		//Sort based on reverse flag
+		if($reverse)
+		{
+			//Since there may be multiple calls our trail may be in a non-standard order
+			ksort($this->trail);
+		}
+		else
+		{
+			//For normal opperation we must reverse the array by key
+			krsort($this->trail);
+		}
 		//Initilize the string which will hold the compiled trail
 		$bcn_trail_str = "";
 		//The main compiling loop
 		foreach($this->trail as $key=>$breadcrumb)
 		{
-			//We only use a separator if there is more than one element
-			if($key < count($this->trail) - 1)
+			//Must branch if we are reversing the output or not
+			if($reverse)
 			{
-				$bcn_trail_str .= $this->opt['separator'];
+				//Add in the separator only if we are the 2nd or greater element
+				if($key > 0)
+				{
+					$bcn_trail_str .= $this->opt['separator'];
+				}
+			}
+			else
+			{
+				//Only show the separator when necessary
+				if($key < count($this->trail) - 1)
+				{
+					$bcn_trail_str .= $this->opt['separator'];
+				}
 			}
 			//If we are on the current item, we better check if we need to link it
 			if($key === 0 && $this->opt['current_item_linked'])
@@ -944,7 +990,7 @@ class bcn_breadcrumb_trail
 			//Place in the breadcrumb's elements
 			$bcn_trail_str .= $breadcrumb->prefix;
 			//If we are linked we'll need to do up the link
-			if($breadcrumb->linked && $bcn_linked)
+			if($breadcrumb->linked && $linked)
 			{
 				$bcn_trail_str .= $breadcrumb->anchor . $breadcrumb->title . "</a>";
 			}
@@ -956,7 +1002,73 @@ class bcn_breadcrumb_trail
 			$bcn_trail_str .= $breadcrumb->suffix;
 		}
 		//Should we return or echo the compiled trail?
-		if($bcn_return)
+		if($return)
+		{
+			return $bcn_trail_str;
+		}
+		else
+		{
+			//Giving credit where credit is due, please don't remove it
+			$bcn_tag = "<!-- Breadcrumb NavXT " . $this->version . " -->\n";
+			echo $bcn_tag . $bcn_trail_str;
+		}
+	}
+	/**
+	 * display_list
+	 * 
+	 * Breadcrumb Creation Function
+	 * 
+	 * This functions outputs or returns the breadcrumb trail in list form.
+	 *
+	 * @param  (bool)   $return Whether to return data or to echo it.
+	 * @param  (bool)   $linked Whether to allow hyperlinks in the trail or not.
+	 * @param  (bool)	$reverse Whether to reverse the output or not.
+	 * 
+	 * @return (void)   Void if Option to print out breadcrumb trail was chosen.
+	 * @return (string) String-Data of breadcrumb trail. 
+	 */
+	function display_list($return = false, $linked = true, $reverse = false)
+	{
+		global $bcn_version;
+		//Sort based on reverse flag
+		if($reverse)
+		{
+			//Since there may be multiple calls our trail may be in a non-standard order
+			ksort($this->trail);
+		}
+		else
+		{
+			//For normal opperation we must reverse the array by key
+			krsort($this->trail);
+		}
+		//Initilize the string which will hold the compiled trail
+		$bcn_trail_str = "";
+		//The main compiling loop
+		foreach($this->trail as $key=>$breadcrumb)
+		{
+			$bcn_trail_str .= "<li>";
+			//If we are on the current item, we better check if we need to link it
+			if($key === 0 && $this->opt['current_item_linked'])
+			{
+				$breadcrumb->linked = true;
+				$breadcrumb->anchor = str_replace("%title%", $breadcrumb->title, str_replace("%link%", "", $this->opt['current_item_anchor']));	
+			}
+			//Place in the breadcrumb's elements
+			$bcn_trail_str .= $breadcrumb->prefix;
+			//If we are linked we'll need to do up the link
+			if($breadcrumb->linked && $linked)
+			{
+				$bcn_trail_str .= $breadcrumb->anchor . $breadcrumb->title . "</a>";
+			}
+			//Otherwise we just slip in the title
+			else
+			{
+				$bcn_trail_str .= $breadcrumb->title;
+			}
+			$bcn_trail_str .= $breadcrumb->suffix . "</li>\n";
+		}
+		//Should we return or echo the compiled trail?
+		if($return)
 		{
 			return $bcn_trail_str;
 		}
