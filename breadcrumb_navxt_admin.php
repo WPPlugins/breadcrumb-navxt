@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT - Adminstration Interface
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This enables the administrative interface for specifying the output of the breadcrumb trail. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.2.0
+Version: 3.2.1
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -46,7 +46,7 @@ class bcn_admin
 	 * @var   string
 	 * @since 3.1.0
 	 */
-	private $version = '3.2.0';
+	private $version = '3.2.1';
 	
 	/**
 	 * wether or not this administration page has contextual help
@@ -104,13 +104,13 @@ class bcn_admin
 			add_action('init', array($this, 'reset'));
 		}
 		//Admin Options export hook
-		if(isset($_POST['bcn_admin_export']))
+		else if(isset($_POST['bcn_admin_export']))
 		{
 			//Temporarily add update function on init if form has been submitted
 			add_action('init', array($this, 'export'));
 		}
 		//Admin Options import hook
-		if(isset($_FILES['bcn_admin_import_file']) && !empty($_FILES['bcn_admin_import_file']['name']))
+		else if(isset($_FILES['bcn_admin_import_file']) && !empty($_FILES['bcn_admin_import_file']['name']))
 		{
 			//Temporarily add update function on init if form has been submitted
 			add_action('init', array($this, 'import'));
@@ -130,7 +130,10 @@ class bcn_admin
 	public function admin_init()
 	{
 		// Register options.
-		register_setting($option_group = 'bcn_admin', $option_name = 'bcn_options', $sanitize_callback = '');
+		if(function_exists('register_setting'))
+		{
+			register_setting($option_group = 'bcn_admin', $option_name = 'bcn_options', $sanitize_callback = '');
+		}
 		//Add in the nice "settings" link to the plugins page
 		add_filter('plugin_action_links', array($this, 'filter_plugin_actions'), 10, 2);
 		//Add javascript enqeueing callback
@@ -349,8 +352,8 @@ class bcn_admin
 						//Loop around all of the options
 						foreach($options->getelementsByTagName('option') as $child)
 						{
-							//Place the option into the option array, decode html entities
-							$this->breadcrumb_trail->opt[$child->getAttribute('name')] = html_entity_decode($child->nodeValue);
+							//Place the option into the option array, DOMDocument decodes html entities for us
+							$this->breadcrumb_trail->opt[$child->getAttribute('name')] = $child->nodeValue;
 						}
 					}
 				}
@@ -458,16 +461,8 @@ class bcn_admin
 		$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
 		//Generate the breadcrumb trail
 		$this->breadcrumb_trail->fill();
-		if($return)
-		{
-			//Return the breadcrumb trail
-			return $this->breadcrumb_trail->display($return, $linked, $reverse);
-		}
-		else
-		{
-			//Display the breadcrumb trail
-			$this->breadcrumb_trail->display($return, $linked, $reverse);
-		}
+		//Return if needed, otherwise PHP will return the null for us
+		return $this->breadcrumb_trail->display($return, $linked, $reverse);
 	}
 	/**
 	 * display_list
@@ -485,16 +480,8 @@ class bcn_admin
 		$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
 		//Generate the breadcrumb trail
 		$this->breadcrumb_trail->fill();
-		if($return)
-		{
-			//Return the breadcrumb trail
-			return $this->breadcrumb_trail->display_list($return, $linked, $reverse);
-		}
-		else
-		{
-			//Display the breadcrumb trail
-			$this->breadcrumb_trail->display_list($return, $linked, $reverse);
-		}
+		//Return if needed, otherwise PHP will return the null for us
+		return $this->breadcrumb_trail->display_list($return, $linked, $reverse);
 	}
 	/**
 	 * widget
@@ -1422,7 +1409,7 @@ class bcn_admin
 			}
 			else
 			{
-				$db_data = htmlentities($item, ENT_COMPAT, "UTF-8");
+				$db_data = htmlentities($db_data, ENT_COMPAT, "UTF-8");
 			}
 		}
 		return $db_data;
@@ -1485,7 +1472,7 @@ $bcn_admin = new bcn_admin;
 function bcn_display($return = false, $linked = true, $reverse = false)
 {
 	global $bcn_admin;
-	$bcn_admin->display($return, $linked, $reverse);
+	return $bcn_admin->display($return, $linked, $reverse);
 }
 /**
  * A wrapper for the internal function in the class
@@ -1497,5 +1484,5 @@ function bcn_display($return = false, $linked = true, $reverse = false)
 function bcn_display_list($return = false, $linked = true, $reverse = false)
 {
 	global $bcn_admin;
-	$bcn_admin->display_list($return, $linked, $reverse);
+	return $bcn_admin->display_list($return, $linked, $reverse);
 }

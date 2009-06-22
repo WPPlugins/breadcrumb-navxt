@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT - Core
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. This plug-in provides direct access to the bcn_breadcrumb_trail class without using the administrative interface. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.2.0
+Version: 3.2.1
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -46,6 +46,19 @@ class bcn_breadcrumb
 		$this->anchor = NULL;
 	}
 	/**
+	 * set_anchor
+	 * 
+	 * Sets the anchor attribute for the breadcrumb
+	 * 
+	 * @param $template the anchor template to use
+	 * @param $url String the url to replace the %link% tag in the anchor
+	 */
+	function set_anchor($template, $url)
+	{
+		//Set the anchor, we strip tangs from the title to prevent html validation problems
+		$this->anchor = str_replace("%title%", strip_tags($this->title), str_replace("%link%", $url, $template));
+	}
+	/**
 	 * title_trim
 	 * 
 	 * This function will intelligently trim the title to the value passed in through $max_length.
@@ -86,7 +99,7 @@ class bcn_breadcrumb_trail
 	//Default constructor
 	function bcn_breadcrumb_trail()
 	{
-		$this->version = "3.2.0";
+		$this->version = "3.2.1";
 		//Initilize the trail as an array
 		$this->trail = array();
 		//Load the translation domain as the next part needs it
@@ -227,7 +240,7 @@ class bcn_breadcrumb_trail
 			//Figure out the hyperlink for the anchor
 			$url = get_settings('home'). "?s=" . str_replace(" ", "+", wp_specialchars($s, 1));
 			//Figure out the anchor for the search
-			$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", $url, $this->opt['search_anchor']));
+			$bcn_breadcrumb->set_anchor($this->opt['search_anchor'], $url);
 			//We want this to be linked
 			$bcn_breadcrumb->linked = true;
 		}
@@ -279,7 +292,7 @@ class bcn_breadcrumb_trail
 			//Adding the title, throw it through the filters
 			$bcn_breadcrumb->title = apply_filters("the_title", $bcn_parent->post_title);
 			//Assign the anchor properties
-			$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_permalink($bcn_parent_id), $this->opt['post_anchor']));
+			$bcn_breadcrumb->set_anchor($this->opt['post_anchor'], get_permalink($bcn_parent_id));
 			//We want this to be linked
 			$bcn_breadcrumb->linked = true;
 			//Handle the post's taxonomy
@@ -344,7 +357,7 @@ class bcn_breadcrumb_trail
 		//Assign the title
 		$bcn_breadcrumb->title = apply_filters('the_title', $bcn_parent->post_title);
 		//Assign the anchor properties
-		$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_permalink($id), $this->opt['page_anchor']));
+		$bcn_breadcrumb->set_anchor($this->opt['page_anchor'], get_permalink($id));
 		//We want this to be linked
 		$bcn_breadcrumb->linked = true;
 		//Make sure the id is valid, and that we won't end up spinning in a loop
@@ -488,7 +501,7 @@ class bcn_breadcrumb_trail
 		//Setup the title
 		$bcn_breadcrumb->title = $bcn_category->cat_name;
 		//Figure out the anchor for the first category
-		$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_category_link($bcn_category->cat_ID), $this->opt['category_anchor']));
+		$bcn_breadcrumb->set_anchor($this->opt['category_anchor'], get_category_link($id));
 		//We want this to be linked
 		$bcn_breadcrumb->linked = true;
 		//Make sure the id is valid, and that we won't end up spinning in a loop
@@ -524,7 +537,7 @@ class bcn_breadcrumb_trail
 		if(is_paged() && $this->opt['paged_display'])
 		{
 			//Figure out the anchor for current category
-			$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_category_link($bcn_category->cat_ID), $this->opt['category_anchor']));
+			$bcn_breadcrumb->set_anchor($this->opt['category_anchor'], get_category_link($bcn_category->cat_ID));
 			//We want this to be linked
 			$bcn_breadcrumb->linked = true;
 		}
@@ -560,7 +573,7 @@ class bcn_breadcrumb_trail
 			//Simmilar to using $post, but for things $post doesn't cover
 			$bcn_tag = $wp_query->get_queried_object();
 			//Figure out the anchor for current category
-			$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_tag_link($bcn_tag->term_id), $this->opt['tag_anchor']));
+			$bcn_breadcrumb->set_anchor($this->opt['tag_anchor'], get_tag_link($bcn_tag->term_id));
 			//We want this to be linked
 			$bcn_breadcrumb->linked = true;
 		}
@@ -592,7 +605,7 @@ class bcn_breadcrumb_trail
 			if(is_paged() && $this->opt['paged_display'])
 			{
 				//Deal with the anchor
-				$bcn_breadcrumb->anchor = str_replace("%title%", get_the_time('F') . " " . $bcn_breadcrumb->title . ", " . get_the_time('Y'), str_replace("%link%", get_day_link(get_the_time('Y'), get_the_time('m'), $bcn_breadcrumb->title), $this->opt['date_anchor']));
+				$bcn_breadcrumb->set_anchor($this->opt['date_anchor'], get_day_link(get_the_time('Y'), get_the_time('m'), $bcn_breadcrumb->title));
 				//Yes we want this linked
 				$bcn_breadcrumb->linked = true;
 			}
@@ -608,7 +621,7 @@ class bcn_breadcrumb_trail
 			//Assign the title
 			$bcn_breadcrumb->title = get_the_time('F');
 			//Deal with the anchor
-			$bcn_breadcrumb->anchor = str_replace("%title%", get_the_time('F') . " " . get_the_time('Y'), str_replace("%link%", get_month_link(get_the_time('Y'), get_the_time('m')), $this->opt['date_anchor']));
+			$bcn_breadcrumb->set_anchor($this->opt['date_anchor'], get_month_link(get_the_time('Y'), get_the_time('m')));
 			//Yes we want this linked
 			$bcn_breadcrumb->linked = true;
 		}
@@ -624,7 +637,7 @@ class bcn_breadcrumb_trail
 			if(is_paged() && $this->opt['paged_display'])
 			{
 				//Deal with the anchor
-				$bcn_breadcrumb->anchor = str_replace("%title%", get_the_time('F') . " " . get_the_time('Y'), str_replace("%link%", get_month_link(get_the_time('Y'), get_the_time('m')), $this->opt['date_anchor']));
+				$bcn_breadcrumb->set_anchor($this->opt['date_anchor'], get_month_link(get_the_time('Y'), get_the_time('m')));
 				//Yes we want this linked
 				$bcn_breadcrumb->linked = true;
 			}
@@ -642,7 +655,7 @@ class bcn_breadcrumb_trail
 			if(is_paged() && $this->opt['paged_display'])
 			{
 				//Deal with the anchor
-				$bcn_breadcrumb->anchor = str_replace("%title%", get_the_time('Y'), str_replace("%link%", get_year_link(get_the_time('Y')), $this->opt['date_anchor']));
+				$bcn_breadcrumb->set_anchor($this->opt['date_anchor'], get_year_link(get_the_time('Y')));
 				//Yes we want this linked
 				$bcn_breadcrumb->linked = true;
 			}
@@ -660,7 +673,7 @@ class bcn_breadcrumb_trail
 			//Assign the title
 			$bcn_breadcrumb->title = get_the_time('Y');
 			//Deal with the anchor
-			$bcn_breadcrumb->anchor = str_replace("%title%", get_the_time('Y'), str_replace("%link%", get_year_link(get_the_time('Y')), $this->opt['date_anchor']));
+			$bcn_breadcrumb->set_anchor($this->opt['date_anchor'], get_year_link(get_the_time('Y')));
 			//Yes we want this linked
 			$bcn_breadcrumb->linked = true;
 		}
@@ -717,7 +730,7 @@ class bcn_breadcrumb_trail
 		if(is_paged() && $this->opt['paged_display'])
 		{
 			//Figure out the anchor for home page
-			$bcn_breadcrumb->anchor = str_replace("%title%", $this->opt['home_title'], str_replace("%link%", get_option('home'), $this->opt['home_anchor']));
+			$bcn_breadcrumb->set_anchor($this->opt['home_anchor'], get_option('home'));
 			//We want this to be linked
 			$bcn_breadcrumb->linked = true;
 		}
@@ -761,7 +774,7 @@ class bcn_breadcrumb_trail
 					//Assign the suffix
 					$bcn_breadcrumb->suffix = $this->opt['page_suffix'];
 					//Deal with the anchor
-					$bcn_breadcrumb->anchor = str_replace("%title%", $bcn_breadcrumb->title, str_replace("%link%", get_permalink($post->ID), $this->opt['blog_anchor']));
+					$bcn_breadcrumb->set_anchor($this->opt['blog_anchor'], get_permalink($post->ID));
 					//Yes link it
 					$bcn_breadcrumb->linked = true;	
 				}
@@ -787,7 +800,7 @@ class bcn_breadcrumb_trail
 				//Assign the title
 				$bcn_breadcrumb->title = $this->opt['home_title'];
 				//Deal with the anchor
-				$bcn_breadcrumb->anchor = str_replace("%title%", $this->opt['home_title'], str_replace("%link%", get_option('home'), $this->opt['home_anchor']));
+				$bcn_breadcrumb->set_anchor($this->opt['home_anchor'], get_option('home'));
 				//Yes link it
 				$bcn_breadcrumb->linked = true;	
 			}
@@ -806,7 +819,7 @@ class bcn_breadcrumb_trail
 			//Assign the title 
 			$bcn_breadcrumb->title = $this->opt['home_title'];
 			//Deal with the anchor
-			$bcn_breadcrumb->anchor = str_replace("%title%", $this->opt['home_title'], str_replace("%link%", get_option('home'), $this->opt['home_anchor']));
+			$bcn_breadcrumb->set_anchor($this->opt['home_anchor'], get_option('home'));
 			//Yes link it
 			$bcn_breadcrumb->linked = true;	
 		}
