@@ -3,26 +3,48 @@ Contributors: mtekk, hakre
 Tags: breadcrumb, navigation
 Requires at least: 2.6
 Tested up to: 2.8
-Stable tag: 3.2.1
+Stable tag: 3.3.0
 Adds breadcrumb navigation showing the visitor's path to their current location.
 
 == Description ==
 
 Breadcrumb NavXT, the successor to the popular WordPress plugin Breadcrumb Navigation XT, was written from the ground up to be better than its ancestor. This plugin generates locational breadcrumb trails for your WordPress blog. These breadcrumb trails are highly customizable to suit the needs of just about any blog. The Administrative interface makes setting options easy, while a direct class access is available for theme developers and more adventurous users. Do note that Breadcrumb NavXT requires PHP5.
 
+= Translations =
+
+Breadcrumb NavXT distributes with translations for the following languages:
+
+* English - default -
+* German by Tom Klingenberg
+* French by Laurent Grabielle
+* Spanish by Karin Sequen
+* Dutch by Stan Lenssen
+* Russian by Yuri Gribov
+* Swedish by Patrik Spathon
+
+Don't see your language on the list? Feel free to translate Breadcrumb NavXT and send John Havlik the translations.
+
 == Installation ==
 
-Please visit [Breadcrumb NavXT's](http://mtekk.weblogs.us/code/breadcrumb-navxt/#installation "Go to Breadcrumb NavXT's project page's installation section.") project page for intallation and usage instructions.
+Please visit [Breadcrumb NavXT's](http://mtekk.weblogs.us/code/breadcrumb-navxt/#installation "Go to Breadcrumb NavXT's project page's installation section.") project page for installation and usage instructions.
 
 == Changelog ==
 
+= 3.3.0 =
+* Behavior change: The core plugin was removed, and administrative plugin renamed, direct class access still possible.
+* New feature: Ability to trim the title length for all breadcrumbs in the trail.
+* New feature: Ability to selectively include the "Blog" in addition to the "Home" breadcrumb in the trail (for static frontpage setups).
+* New feature: Translations for Russian now included thanks to Yuri Gribov.
+* New feature: Translations for Swedish now included thanks to Patrik Spathon.
+* Bug fix: Minor tweaks to the settings link in the plugins listing page so that it fits better in WordPress 2.8.
+* Bug fix: Now selects the first category hierarchy of a post instead of the last.
 = 3.2.1 =
 * New feature: Translations for Belorussian now included thanks to "Fat Cow".
 * Bug fix: The `bcn_display()` and `bcn_display_list()` wrapper functions obey the
 `$return parameter`.
-* Bug fix: Anchors now will be valid html even when a page/category/post title has html tags in it.
+* Bug fix: Anchors now will be valid HTML even when a page/category/post title has HTML tags in it.
 * Bug fix: Revised `bcn_breadcrumb_trail::category_parents` to work around a bug in `get_category` that causes a WP_Error to be thrown.
-* Bug fix: Importing settings XML files should no longer corrupt html entities.
+* Bug fix: Importing settings XML files should no longer corrupt HTML entities.
 * Bug fix: Can no longer import and reset options at the same time.
 * Bug fix: WordPress 2.6 should be supported again.
 = 3.2.0 =
