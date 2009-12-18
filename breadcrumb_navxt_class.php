@@ -16,6 +16,7 @@
     along with this program; if not, write to the Free Software
     Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
+
 //The breadcrumb class
 class bcn_breadcrumb
 {
@@ -62,6 +63,7 @@ class bcn_breadcrumb
 	 * 
 	 * @param string $template the anchor template to use
 	 * @param string $url the url to replace the %link% tag in the anchor
+	 * 
 	 */
 	function set_anchor($template, $url)
 	{
@@ -128,7 +130,7 @@ class bcn_breadcrumb
 class bcn_breadcrumb_trail
 {
 	//Our member variables
-	public $version = '3.3.0';
+	public $version = '3.4.0';
 	//An array of breadcrumbs
 	public $trail = array();
 	//The options
@@ -214,11 +216,11 @@ class bcn_breadcrumb_trail
 			'search_anchor' => __('<a title="Go to the first page of search results for %title%." href="%link%">', 'breadcrumb_navxt'),
 			//Tag related stuff
 			//The prefix for tag breadcrumbs, place on all page elements and inside of current_item prefix
-			'tag_prefix' => '',
+			'post_tag_prefix' => '',
 			//The suffix for tag breadcrumbs, place on all page elements and inside of current_item suffix
-			'tag_suffix' => '',
+			'post_tag_suffix' => '',
 			//The anchor template for tag breadcrumbs, two keywords are available %link% and %title%
-			'tag_anchor' => __('<a title="Go to the %title% tag archives." href="%link%">', 'breadcrumb_navxt'),
+			'post_tag_anchor' => __('<a title="Go to the %title% tag archives." href="%link%">', 'breadcrumb_navxt'),
 			//Author page stuff
 			//The prefix for author breadcrumbs, place on all page elements and inside of current_item prefix
 			'author_prefix' => __('Articles by: ', 'breadcrumb_navxt'),
@@ -241,9 +243,9 @@ class bcn_breadcrumb_trail
 			//Suffix for category archives, place inside of both the current_item suffix and the category_suffix
 			'archive_category_suffix' => '&#39;',
 			//Prefix for tag archives, place inside of the current_item prefix
-			'archive_tag_prefix' => __('Archive by tag &#39;', 'breadcrumb_navxt'),
+			'archive_post_tag_prefix' => __('Archive by tag &#39;', 'breadcrumb_navxt'),
 			//Suffix for tag archives, place inside of the current_item suffix
-			'archive_tag_suffix' => '&#39;',
+			'archive_post_tag_suffix' => '&#39;',
 			'date_anchor' => __('<a title="Go to the %title% archives." href="%link%">', 'breadcrumb_navxt'),
 			//Prefix for date archives, place inside of the current_item prefix
 			'archive_date_prefix' => '',
@@ -369,7 +371,7 @@ class bcn_breadcrumb_trail
 		//Make sure the id is valid, and that we won't end up spinning in a loop
 		if($parent->post_parent >= 0 && $parent->post_parent != false && $id != $parent->post_parent && $frontpage != $parent->post_parent)
 		{
-			//If valid, recursivly call this function
+			//If valid, recursively call this function
 			$this->page_parents($parent->post_parent, $frontpage);
 		}
 	}
@@ -406,68 +408,77 @@ class bcn_breadcrumb_trail
 		//Check to see if breadcrumbs for the taxonomy of the post needs to be generated
 		if($this->opt['post_taxonomy_display'])
 		{
-			//Figure out which taxonomy is desired
-			if($this->opt['post_taxonomy_type'] == 'category')
+			//Check if we have a date 'taxonomy' request
+			if($this->opt['post_taxonomy_type'] == 'date')
 			{
-				//Fills the temp object to get the categories 
-				$bcn_object = get_the_category($id);
-				//Now find which one has a parent, pick the first one that does
-				$i = 0;
-				$bcn_use_category = 0;
-				foreach($bcn_object as $object)
-				{
-					//We want the first category hiearchy
-					if($object->category_parent > 0 && $bcn_use_category == 0)
-					{
-						$bcn_use_category = $i;
-						//We found our first category hiearchy, can exit loop now
-						break;
-					}
-					$i++;
-				}
-				//Fill out the category hiearchy
-				$this->category_parents($bcn_object[$bcn_use_category]->term_id);	
+				$this->do_archive_by_date();
 			}
+			//Handle all hierarchical taxonomies, including categories
+			else if(is_taxonomy_hierarchical($this->opt['post_taxonomy_type']))
+			{
+				//Fill a temporary object with the terms
+				$bcn_object = get_the_terms($id, $this->opt['post_taxonomy_type']);
+				if(is_array($bcn_object))
+				{
+					//Now find which one has a parent, pick the first one that does
+					$bcn_use_term = key($bcn_object);
+					foreach($bcn_object as $key=>$object)
+					{
+						//We want the first term hiearchy
+						if($object->parent > 0)
+						{
+							$bcn_use_term = $key;
+							//We found our first term hiearchy, can exit loop now
+							break;
+						}
+					}
+					//Fill out the term hiearchy
+					$this->term_parents($bcn_object[$bcn_use_term]->term_id, $this->opt['post_taxonomy_type']);
+				}
+			}
+			//Handle the rest of the taxonomies, including tags
 			else
 			{
-				$this->post_tags($id);
+				$this->post_terms($id, $this->opt['post_taxonomy_type']);
 			}
 		}
 	}
 	/**
-	 * post_tag
+	 * post_terms
 	 * 
 	 * A Breadcrumb Trail Filling Function
 	 * 
-	 * This functions fills a breadcrumb for the tags of a post
-	 * @param int $id The id of the post to find the tags for.
+	 * This functions fills a breadcrumb for the terms of a post
+	 * @param int $id The id of the post to find the terms for.
+	 * @param string $taxonomy The name of the taxonomy that the term belongs to
 	 * 
-	 * @TODO	Need to implement this cleaner, possibly a recursive object
+	 * @TODO	Need to implement this cleaner, fix up the entire tag_ thing, as this is now generic
 	 */
-	function post_tags($id)
+	function post_terms($id, $taxonomy)
 	{
 		//Add new breadcrumb to the trail
 		$this->trail[] = new bcn_breadcrumb();
 		//Figure out where we placed the crumb, make a nice pointer to it
 		$bcn_breadcrumb = &$this->trail[count($this->trail) - 1];
-		//Fills a temporary object with the tags for the post
-		$bcn_object = get_the_tags($id);
+		//Fills a temporary object with the terms for the post
+		$bcn_object = get_the_terms($id, $taxonomy);
 		//Only process if we have tags
 		if(is_array($bcn_object))
 		{
 			$is_first = true;
-			//Loop through all of the tag results
-			foreach($bcn_object as $tag)
+			//Loop through all of the term results
+			foreach($bcn_object as $term)
 			{
 				//Run through a filter for good measure
-				$tag->name = apply_filters('get_tag', $tag->name);
-				//Everything but the first tag needs a comma separator
+				$term->name = apply_filters("get_$taxonomy", $term->name);
+				//Everything but the first term needs a comma separator
 				if($is_first == false)
 				{
 					$bcn_breadcrumb->title .= ', ';
 				}
 				//This is a bit hackish, but it compiles the tag anchor and appends it to the current breadcrumb title
-				$bcn_breadcrumb->title .= $this->opt['tag_prefix'] . str_replace('%title%', $tag->name, str_replace('%link%', get_tag_link($tag->term_id), $this->opt['tag_anchor'])) . $tag->name . '</a>' . $this->opt['tag_suffix'];
+				$bcn_breadcrumb->title .= $this->opt[$taxonomy . '_prefix'] . str_replace('%title%', $term->name, $this->opt[$taxonomy . '_anchor']) .
+					$term->name . '</a>' . $this->opt[$taxonomy . '_suffix'];
 				$is_first = false;
 			}
 		}
@@ -478,75 +489,81 @@ class bcn_breadcrumb_trail
 		}
 	}
 	/**
-	 * category_parents
+	 * term_parents
 	 * 
 	 * A Breadcrumb Trail Filling Function
 	 * 
-	 * This recursive functions fills the trail with breadcrumbs for parent categories.
-	 * @param int $id The id of the parent category.
+	 * This recursive functions fills the trail with breadcrumbs for parent terms.
+	 * @param int $id The id of the term.
+	 * @param string $taxonomy The name of the taxonomy that the term belongs to
 	 */
-	function category_parents($id)
+	function term_parents($id, $taxonomy)
 	{
 		global $post;
 		//Get the current category object, filter applied within this call
-		$category = &get_category($id);
+		$term = &get_term($id, $taxonomy);
 		//Place the breadcrumb in the trail, uses the constructor to set the title, prefix, and suffix, get a pointer to it in return
-		$breadcrumb = $this->add(new bcn_breadcrumb($category->cat_name, $this->opt['category_prefix'], $this->opt['category_suffix']));
-		//Figure out the anchor for the first category
-		$breadcrumb->set_anchor($this->opt['category_anchor'], get_category_link($id));
+		$breadcrumb = $this->add(new bcn_breadcrumb($term->name, $this->opt[$taxonomy . '_prefix'], $this->opt[$taxonomy . '_suffix']));
+		//Figure out the anchor for the term
+		$breadcrumb->set_anchor($this->opt[$taxonomy . '_anchor'], get_term_link($term, $taxonomy));
 		//Make sure the id is valid, and that we won't end up spinning in a loop
-		if($category->category_parent && $category->category_parent != $id)
+		if($term->parent && $term->parent != $id)
 		{
-			//Figure out the rest of the category hiearchy via recursion
-			$this->category_parents($category->category_parent);
+			//Figure out the rest of the term hiearchy via recursion
+			$this->term_parents($term->parent, $taxonomy);
 		}
 	}
 	/**
-	 * do_archive_by_category
+	 * do_archive_by_term_hierarchical
 	 * 
 	 * A Breadcrumb Trail Filling Function
 	 * 
-	 * This functions fills a breadcrumb for a category archive.
+	 * This functions fills a breadcrumb for a hierarchical taxonomy (e.g. category) archive.
 	 */
-	function do_archive_by_category()
+	function do_archive_by_term_hierarchical()
 	{
 		global $wp_query;
-		//Place the breadcrumb in the trail, uses the constructor to set the title, prefix, and suffix, get a pointer to it in return
-		$breadcrumb = $this->add(new bcn_breadcrumb(single_cat_title('', false), $this->opt['category_prefix'] . $this->opt['archive_category_prefix'],
-			$this->opt['archive_category_suffix'] . $this->opt['category_suffix']));
 		//Simmilar to using $post, but for things $post doesn't cover
-		$category = $wp_query->get_queried_object();
+		$term = $wp_query->get_queried_object();
+		//Run through a filter for good measure
+		$term->name = apply_filters('get_' . $term->taxonomy, $term->name);
+		//Place the breadcrumb in the trail, uses the constructor to set the title, prefix, and suffix, get a pointer to it in return
+		$breadcrumb = $this->add(new bcn_breadcrumb($term->name, $this->opt[$term->taxonomy . '_prefix'] . $this->opt['archive_' . $term->taxonomy . '_prefix'],
+			$this->opt['archive_' . $term->taxonomy . '_suffix'] . $this->opt[$term->taxonomy . '_suffix']));
 		//If we're paged, let's link to the first page
 		if(is_paged() && $this->opt['paged_display'])
 		{
 			//Figure out the anchor for current category
-			$breadcrumb->set_anchor($this->opt['category_anchor'], get_category_link($category->cat_ID));
+			$breadcrumb->set_anchor($this->opt[$term->taxonomy . '_anchor'], get_term_link($term->term_id, $term->taxonomy));
 		}
 		//Get parents of current category
-		if($category->category_parent)
+		if($term->parent)
 		{
-			$this->category_parents($category->category_parent);
+			$this->term_parents($term->parent, $term->taxonomy);
 		}
 	}
 	/**
-	 * do_archive_by_tag
+	 * do_archive_by_term
 	 * 
 	 * A Breadcrumb Trail Filling Function
 	 * 
-	 * This functions fills a breadcrumb for a tag archive.
+	 * This functions fills a breadcrumb for a flat taxonomy (e.g. tag) archive.
 	 */
-	function do_archive_by_tag()
+	function do_archive_by_term_flat()
 	{
 		global $wp_query;
+		//Simmilar to using $post, but for things $post doesn't cover
+		$term = $wp_query->get_queried_object();
+		//Run through a filter for good measure
+		$term->name = apply_filters('get_' . $term->taxonomy, $term->name);
 		//Place the breadcrumb in the trail, uses the constructor to set the title, prefix, and suffix, get a pointer to it in return
-		$breadcrumb = $this->add(new bcn_breadcrumb(single_tag_title('', false), $this->opt['archive_tag_prefix'], $this->opt['archive_tag_suffix']));
+		$breadcrumb = $this->add(new bcn_breadcrumb($term->name, $this->opt['archive_' . $term->taxonomy . '_prefix'] . $this->opt[$term->taxonomy . '_prefix'], 
+			$this->opt[$term->taxonomy . '_suffix'] . $this->opt['archive_' . $term->taxonomy . '_suffix']));
 		//If we're paged, let's link to the first page
 		if(is_paged() && $this->opt['paged_display'])
 		{
-			//Simmilar to using $post, but for things $post doesn't cover
-			$tag = $wp_query->get_queried_object();
 			//Figure out the anchor for current category
-			$breadcrumb->set_anchor($this->opt['tag_anchor'], get_tag_link($tag->term_id));
+			$breadcrumb->set_anchor($this->opt[$term->taxonomy . '_anchor'], get_term_link($term->term_id, $term->taxonomy));
 		}
 	}
 	/**
@@ -560,24 +577,24 @@ class bcn_breadcrumb_trail
 	{
 		global $wp_query;
 		//First deal with the day breadcrumb
-		if(is_day())
+		if(is_day() || is_single())
 		{
 			//Place the breadcrumb in the trail, uses the constructor to set the title, prefix, and suffix, get a pointer to it in return
 			$breadcrumb = $this->add(new bcn_breadcrumb(get_the_time('d'), $this->opt['archive_date_prefix'], $this->opt['archive_date_suffix']));
 			//If we're paged, let's link to the first page
-			if(is_paged() && $this->opt['paged_display'])
+			if(is_paged() && $this->opt['paged_display'] || is_single())
 			{
 				//Deal with the anchor
-				$breadcrumb->set_anchor($this->opt['date_anchor'], get_day_link(get_the_time('Y'), get_the_time('m'), $bcn_breadcrumb->title));
+				$breadcrumb->set_anchor($this->opt['date_anchor'], get_day_link(get_the_time('Y'), get_the_time('m'), get_the_time('d')));
 			}
 		}
 		//Now deal with the month breadcrumb
-		if(is_month() || is_day())
+		if(is_month() || is_day() || is_single())
 		{
 			//Place the breadcrumb in the trail, uses the constructor to set the title, prefix, and suffix, get a pointer to it in return
 			$breadcrumb = $this->add(new bcn_breadcrumb(get_the_time('F'), $this->opt['archive_date_prefix'], $this->opt['archive_date_suffix']));
 			//If we're paged, or not in the archive by month let's link to the first archive by month page
-			if(is_day() || (is_month() && is_paged() && $this->opt['paged_display']))
+			if(is_day() || is_single() || (is_month() && is_paged() && $this->opt['paged_display']))
 			{
 				//Deal with the anchor
 				$breadcrumb->set_anchor($this->opt['date_anchor'], get_month_link(get_the_time('Y'), get_the_time('m')));
@@ -586,7 +603,7 @@ class bcn_breadcrumb_trail
 		//Place the year breadcrumb in the trail, uses the constructor to set the title, prefix, and suffix, get a pointer to it in return
 		$breadcrumb = $this->add(new bcn_breadcrumb(get_the_time('Y'), $this->opt['archive_date_prefix'], $this->opt['archive_date_suffix']));
 		//If we're paged, or not in the archive by year let's link to the first archive by year page
-		if(is_day() || is_month() || (is_paged() && $this->opt['paged_display']))
+		if(is_day() || is_month() || is_single() || (is_paged() && $this->opt['paged_display']))
 		{
 			//Deal with the anchor
 			$breadcrumb->set_anchor($this->opt['date_anchor'], get_year_link(get_the_time('Y')));
@@ -753,20 +770,29 @@ class bcn_breadcrumb_trail
 		{
 			$this->do_author();
 		}
-		//For category based archives
-		else if(is_archive() && is_category())
+		//For archives
+		else if(is_archive())
 		{
-			$this->do_archive_by_category();
-		}
-		//For date based archives
-		else if(is_archive() && is_date())
-		{
-			$this->do_archive_by_date();
-		}
-		//For tag based archives
-		else if(is_archive() && is_tag())
-		{
-			$this->do_archive_by_tag();
+			//For taxonomy based archives, had to add the two specifics in to overcome WordPress bug
+			if(is_tax() || is_category() || is_tag())
+			{
+				$term = $wp_query->get_queried_object();
+				//For hierarchical taxonomy based archives
+				if(is_taxonomy_hierarchical($term->taxonomy))
+				{
+					$this->do_archive_by_term_hierarchical();
+				}
+				//For flat taxonomy based archives
+				else
+				{
+					$this->do_archive_by_term_flat();
+				}
+			}
+			//For date based archives
+			else
+			{
+				$this->do_archive_by_date();
+			}
 		}
 		//For 404 pages
 		else if(is_404())
@@ -909,20 +935,27 @@ class bcn_breadcrumb_trail
 		//The main compiling loop
 		foreach($this->trail as $key=>$breadcrumb)
 		{
-			$trail_str .= '<li>';
+			$trail_str .= '<li';
 			//Trim titles, if needed
 			if($this->opt['max_title_length'] > 0)
 			{
 				//Trim the breadcrumb's title
 				$breadcrumb->title_trim($this->opt['max_title_length']);
 			}
+			//On the first run we need to add in a class for the home breadcrumb
+			if($trail_str === '<li')
+			{
+				$trail_str .= ' class="home" ';
+			}
 			//If we are on the current item there are some things that must be done
 			if($key === 0)
 			{
 				$this->current_item($breadcrumb);
+				//Add in a class for current_item
+				$trail_str .= ' class="current_item" ';
 			}
 			//Place in the breadcrumb's assembled elements
-			$trail_str .= $breadcrumb->assemble($linked);
+			$trail_str .= '>' . $breadcrumb->assemble($linked);
 			$trail_str .= "</li>\n";
 		}
 		//Should we return or echo the assembled trail?

@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.3.0
+Version: 3.4.0
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -27,7 +27,6 @@ Author URI: http://mtekk.weblogs.us/
 require_once(dirname(__FILE__) . '/breadcrumb_navxt_class.php');
 //Include the supplemental functions
 require_once(dirname(__FILE__) . '/breadcrumb_navxt_api.php');
-
 /**
  * The administrative interface class 
  * 
@@ -43,7 +42,7 @@ class bcn_admin
 	 * @var   string
 	 * @since 3.1.0
 	 */
-	private $version = '3.3.0';
+	private $version = '3.4.0';
 	
 	/**
 	 * wether or not this administration page has contextual help
@@ -72,18 +71,6 @@ class bcn_admin
 		$this->breadcrumb_trail = new bcn_breadcrumb_trail;
 		//Installation Script hook
 		add_action('activate_breadcrumb-navxt/breadcrumb_navxt_admin.php', array($this, 'install'));
-		
-		//Uninstallation Script hook
-		//		
-		// uncommented 2009-04-27 09:49 GMT+1 because this code is replaced 
-		// by new uninstall.php file.
-		//
-		// TODO remove uncommented code if unstall.php has been tested for a while		
-		//		if(function_exists('register_uninstall_hook'))
-		//		{
-		//		register_uninstall_hook(__FILE__, array($this, 'uninstall'));
-		//		}
-		
 		//Initilizes l10n domain	
 		$this->local();		
 		//WordPress Admin interface hook
@@ -208,6 +195,20 @@ class bcn_admin
 				$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
 				$this->breadcrumb_trail->opt['blog_display'] = true;
 			}
+			else if($major == 3 && $minor < 4)
+			{
+				//Inline upgrade of the tag setting
+				if($this->breadcrumb_trail->opt['post_taxonomy_type'] === 'tag')
+				{
+					$this->breadcrumb_trail->opt['post_taxonomy_type'] = 'post_tag';
+				}
+				//Fix our tag settings
+				$this->breadcrumb_trail->opt['archive_post_tag_prefix'] = $this->breadcrumb_trail->opt['archive_tag_prefix'];
+				$this->breadcrumb_trail->opt['archive_post_tag_suffix'] = $this->breadcrumb_trail->opt['archive_tag_suffix'];
+				$this->breadcrumb_trail->opt['post_tag_prefix'] = $this->breadcrumb_trail->opt['tag_prefix'];
+				$this->breadcrumb_trail->opt['post_tag_suffix'] = $this->breadcrumb_trail->opt['tag_suffix'];
+				$this->breadcrumb_trail->opt['post_tag_anchor'] = $this->breadcrumb_trail->opt['tag_anchor'];
+			}
 			//Always have to update the version
 			$this->update_option('bcn_version', $this->version);
 			//Store the options
@@ -234,20 +235,6 @@ class bcn_admin
 				$this->add_option('bcn_options', $this->breadcrumb_trail->opt);
 			}
 		}
-	}
-	/**
-	 * uninstall
-	 * 
-	 * This removes database settings upon deletion of the plugin from WordPress
-	 */
-	function uninstall()
-	{
-		//Call our little security function
-		$this->security();
-		//Remove the option array setting
-		$this->delete_option('bcn_options');
-		//Remove the version setting
-		$this->delete_option('bcn_version');
 	}
 	/**
 	 * reset
@@ -381,6 +368,7 @@ class bcn_admin
 	 */
 	function update()
 	{
+		global $wp_taxonomies;
 		$this->security();
 		//Do a nonce check, prevent malicious link/form problems
 		check_admin_referer('bcn_admin-options');
@@ -427,9 +415,9 @@ class bcn_admin
 		$this->breadcrumb_trail->opt['search_suffix'] = bcn_get('search_suffix');
 		$this->breadcrumb_trail->opt['search_anchor'] = bcn_get('search_anchor', $this->breadcrumb_trail->opt['search_anchor']);
 		//Tag settings
-		$this->breadcrumb_trail->opt['tag_prefix'] = bcn_get('tag_prefix');
-		$this->breadcrumb_trail->opt['tag_suffix'] = bcn_get('tag_suffix');
-		$this->breadcrumb_trail->opt['tag_anchor'] = bcn_get('tag_anchor', $this->breadcrumb_trail->opt['tag_anchor']);
+		$this->breadcrumb_trail->opt['post_tag_prefix'] = bcn_get('post_tag_prefix');
+		$this->breadcrumb_trail->opt['post_tag_suffix'] = bcn_get('post_tag_suffix');
+		$this->breadcrumb_trail->opt['post_tag_anchor'] = bcn_get('post_tag_anchor', $this->breadcrumb_trail->opt['post_tag_anchor']);
 		//Author page settings
 		$this->breadcrumb_trail->opt['author_prefix'] = bcn_get('author_prefix');
 		$this->breadcrumb_trail->opt['author_suffix'] = bcn_get('author_suffix');
@@ -441,12 +429,25 @@ class bcn_admin
 		//Archive settings
 		$this->breadcrumb_trail->opt['archive_category_prefix'] = bcn_get('archive_category_prefix');
 		$this->breadcrumb_trail->opt['archive_category_suffix'] = bcn_get('archive_category_suffix');
-		$this->breadcrumb_trail->opt['archive_tag_prefix'] = bcn_get('archive_tag_prefix');
-		$this->breadcrumb_trail->opt['archive_tag_suffix'] = bcn_get('archive_tag_suffix');
+		$this->breadcrumb_trail->opt['archive_post_tag_prefix'] = bcn_get('archive_post_tag_prefix');
+		$this->breadcrumb_trail->opt['archive_post_tag_suffix'] = bcn_get('archive_post_tag_suffix');
 		//Archive by date settings
 		$this->breadcrumb_trail->opt['date_anchor'] = bcn_get('date_anchor', $this->breadcrumb_trail->opt['date_anchor']);
 		$this->breadcrumb_trail->opt['archive_date_prefix'] = bcn_get('archive_date_prefix');
 		$this->breadcrumb_trail->opt['archive_date_suffix'] = bcn_get('archive_date_suffix');
+		//Loop through all of the taxonomies in the array
+		foreach($wp_taxonomies as $taxonomy)
+		{
+			//We only want custom taxonomies
+			if($taxonomy->object_type == 'post' && ($taxonomy->name != 'post_tag' && $taxonomy->name != 'category'))
+			{
+				$this->breadcrumb_trail->opt[$taxonomy->name . '_prefix'] = bcn_get($taxonomy->name . '_prefix');
+				$this->breadcrumb_trail->opt[$taxonomy->name . '_suffix'] = bcn_get($taxonomy->name . '_suffix');
+				$this->breadcrumb_trail->opt[$taxonomy->name . '_anchor'] = bcn_get($taxonomy->name . '_anchor', $this->breadcrumb_trail->opt['post_tag_anchor']);
+				$this->breadcrumb_trail->opt['archive_' . $taxonomy->name . '_prefix'] = bcn_get('archive_' . $taxonomy->name . '_prefix');
+				$this->breadcrumb_trail->opt['archive_' . $taxonomy->name . '_suffix'] = bcn_get('archive_' . $taxonomy->name . '_suffix');
+			}
+		}
 		//Commit the option changes
 		$this->update_option('bcn_options', $this->breadcrumb_trail->opt);
 	}
@@ -567,6 +568,9 @@ class bcn_admin
 	 */
 	function local()
 	{
+		// the global and the check might become obsolete in
+		// further wordpress versions
+		// @see https://core.trac.wordpress.org/ticket/10527
 		global $l10n;		
 		$domain = 'breadcrumb_navxt';				
 		if (!isset( $l10n[$domain] ))
@@ -620,14 +624,10 @@ class bcn_admin
 	 */
 	private function _get_contextual_help()
 	{
-		$t = $this->_get_help_text();
-		
-		$t = sprintf('<div class="metabox-prefs">%s</div>', $t);
-		
-		$title = __('Breadcrumb NavXT Settings', 'breadcrumb_navxt');
-		
+		$t = $this->_get_help_text();	
+		$t = sprintf('<div class="metabox-prefs">%s</div>', $t);	
+		$title = __('Breadcrumb NavXT Settings', 'breadcrumb_navxt');	
 		$t = sprintf('<h5>%s</h5>%s', sprintf(__('Get help with "%s"'), $title), $t);
-		
 		return $t;
 	}	
 	
@@ -794,6 +794,7 @@ class bcn_admin
 	 */
 	function admin_panel()
 	{
+		global $wp_taxonomies;
 		$this->security();
 		//Update our internal options array, use form safe function
 		$this->breadcrumb_trail->opt = $this->get_option('bcn_options', true);
@@ -1014,10 +1015,32 @@ class bcn_admin
 							</label>
 							<br/>
 							<label>
-								<input name="post_taxonomy_type" type="radio" value="tag" class="togx" <?php checked('tag', $this->breadcrumb_trail->opt['post_taxonomy_type']); ?> />
+								<input name="post_taxonomy_type" type="radio" value="date" class="togx" <?php checked('date', $this->breadcrumb_trail->opt['post_taxonomy_type']); ?> />
+								<?php _e('Dates'); ?>								
+							</label>
+							<br/>
+							<label>
+								<input name="post_taxonomy_type" type="radio" value="post_tag" class="togx" <?php checked('post_tag', $this->breadcrumb_trail->opt['post_taxonomy_type']); ?> />
 								<?php _e('Tags'); ?>								
 							</label>
 							<br/>
+							<?php
+								//Loop through all of the taxonomies in the array
+								foreach($wp_taxonomies as $taxonomy)
+								{
+									//We only want custom taxonomies
+									if($taxonomy->object_type == 'post' && ($taxonomy->name != 'post_tag' && $taxonomy->name != 'category'))
+									{
+										?>
+							<label>
+								<input name="post_taxonomy_type" type="radio" value="<?php echo $taxonomy->name; ?>" class="togx" <?php checked($taxonomy->name, $this->breadcrumb_trail->opt['post_taxonomy_type']); ?> />
+								<?php echo ucwords(__($taxonomy->label)); ?>							
+							</label>
+							<br/>
+										<?
+									}
+								}
+							?>
 							<span class="setting-description"><?php _e('The taxonomy which the breadcrumb trail will show.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
@@ -1114,56 +1137,118 @@ class bcn_admin
 					</tr>
 				</table>
 			</fieldset>
-			<fieldset id="tag" class="bcn_options">
+			<fieldset id="post_tag" class="bcn_options">
 				<h3><?php _e('Tags', 'breadcrumb_navxt'); ?></h3>
 				<table class="form-table">
 					<tr valign="top">
 						<th scope="row">
-							<label for="tag_prefix"><?php _e('Tag Prefix', 'breadcrumb_navxt'); ?></label>
+							<label for="post_tag_prefix"><?php _e('Tag Prefix', 'breadcrumb_navxt'); ?></label>
 						</th>
 						<td>
-							<input type="text" name="tag_prefix" id="tag_prefix" value="<?php echo $this->breadcrumb_trail->opt['tag_prefix']; ?>" size="32" /><br />
+							<input type="text" name="post_tag_prefix" id="post_tag_prefix" value="<?php echo $this->breadcrumb_trail->opt['post_tag_prefix']; ?>" size="32" /><br />
 							<span class="setting-description"><?php _e('Applied before the anchor on all tag breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
 						<th scope="row">
-							<label for="tag_suffix"><?php _e('Tag Suffix', 'breadcrumb_navxt'); ?></label>
+							<label for="post_tag_suffix"><?php _e('Tag Suffix', 'breadcrumb_navxt'); ?></label>
 						</th>
 						<td>
-							<input type="text" name="tag_suffix" id="tag_suffix" value="<?php echo $this->breadcrumb_trail->opt['tag_suffix']; ?>" size="32" /><br />
+							<input type="text" name="post_tag_suffix" id="post_tag_suffix" value="<?php echo $this->breadcrumb_trail->opt['post_tag_suffix']; ?>" size="32" /><br />
 							<span class="setting-description"><?php _e('Applied after the anchor on all tag breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
 						<th scope="row">
-							<label for="tag_anchor"><?php _e('Tag Anchor', 'breadcrumb_navxt'); ?></label>
+							<label for="post_tag_anchor"><?php _e('Tag Anchor', 'breadcrumb_navxt'); ?></label>
 						</th>
 						<td>
-							<input type="text" name="tag_anchor" id="tag_anchor" value="<?php echo $this->breadcrumb_trail->opt['tag_anchor']; ?>" size="60" /><br />
+							<input type="text" name="post_tag_anchor" id="post_tag_anchor" value="<?php echo $this->breadcrumb_trail->opt['post_tag_anchor']; ?>" size="60" /><br />
 							<span class="setting-description"><?php _e('The anchor template for tag breadcrumbs.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
 						<th scope="row">
-							<label for="archive_tag_prefix"><?php _e('Archive by Tag Prefix', 'breadcrumb_navxt'); ?></label>
+							<label for="archive_post_tag_prefix"><?php _e('Archive by Tag Prefix', 'breadcrumb_navxt'); ?></label>
 						</th>
 						<td>
-							<input type="text" name="archive_tag_prefix" id="archive_tag_prefix" value="<?php echo $this->breadcrumb_trail->opt['archive_tag_prefix']; ?>" size="32" /><br />
+							<input type="text" name="archive_post_tag_prefix" id="archive_post_tag_prefix" value="<?php echo $this->breadcrumb_trail->opt['archive_post_tag_prefix']; ?>" size="32" /><br />
 							<span class="setting-description"><?php _e('Applied before the title of the current item breadcrumb on an archive by tag page.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 					<tr valign="top">
 						<th scope="row">
-							<label for="archive_tag_suffix"><?php _e('Archive by Tag Suffix', 'breadcrumb_navxt'); ?></label>
+							<label for="archive_post_tag_suffix"><?php _e('Archive by Tag Suffix', 'breadcrumb_navxt'); ?></label>
 						</th>
 						<td>
-							<input type="text" name="archive_tag_suffix" id="archive_tag_suffix" value="<?php echo $this->breadcrumb_trail->opt['archive_tag_suffix']; ?>" size="32" /><br />
+							<input type="text" name="archive_post_tag_suffix" id="archive_post_tag_suffix" value="<?php echo $this->breadcrumb_trail->opt['archive_post_tag_suffix']; ?>" size="32" /><br />
 							<span class="setting-description"><?php _e('Applied after the title of the current item breadcrumb on an archive by tag page.', 'breadcrumb_navxt'); ?></span>
 						</td>
 					</tr>
 				</table>
 			</fieldset>
+			<?php 
+			//Loop through all of the taxonomies in the array
+			foreach($wp_taxonomies as $taxonomy)
+			{
+				//We only want custom taxonomies
+				if($taxonomy->object_type == 'post' && ($taxonomy->name != 'post_tag' && $taxonomy->name != 'category'))
+				{
+				?>
+			<fieldset id="<?php echo $taxonomy->name; ?>" class="bcn_options">
+				<h3><?php echo ucwords(__($taxonomy->label)); ?></h3>
+				<table class="form-table">
+					<tr valign="top">
+						<th scope="row">
+							<label for="<?php echo $taxonomy->name; ?>_prefix"><?php printf(__('%s Prefix', 'breadcrumb_navxt'), ucwords(__($taxonomy->label))); ?></label>
+						</th>
+						<td>
+							<input type="text" name="<?php echo $taxonomy->name; ?>_prefix" id="<?php echo $taxonomy->name; ?>_prefix" value="<?php echo $this->breadcrumb_trail->opt[$taxonomy->name . '_prefix']; ?>" size="32" /><br />
+							<span class="setting-description"><?php printf(__('Applied before the anchor on all %s breadcrumbs.', 'breadcrumb_navxt'), strtolower(__($taxonomy->label))); ?></span>
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="<?php echo $taxonomy->name; ?>_suffix"><?php printf(__('%s Suffix', 'breadcrumb_navxt'), ucwords(__($taxonomy->label))); ?></label>
+						</th>
+						<td>
+							<input type="text" name="<?php echo $taxonomy->name; ?>_suffix" id="<?php echo $taxonomy->name; ?>_suffix" value="<?php echo $this->breadcrumb_trail->opt[$taxonomy->name . '_suffix']; ?>" size="32" /><br />
+							<span class="setting-description"><?php printf(__('Applied after the anchor on all %s breadcrumbs.', 'breadcrumb_navxt'), strtolower(__($taxonomy->label))); ?></span>
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="<?php echo $taxonomy->name; ?>_anchor"><?php printf(__('%s Anchor', 'breadcrumb_navxt'), ucwords(__($taxonomy->label))); ?></label>
+						</th>
+						<td>
+							<input type="text" name="<?php echo $taxonomy->name; ?>_anchor" id="<?php echo $taxonomy->name; ?>_anchor" value="<?php echo $this->breadcrumb_trail->opt[$taxonomy->name . '_anchor']; ?>" size="60" /><br />
+							<span class="setting-description"><?php printf(__('The anchor template for %s breadcrumbs.', 'breadcrumb_navxt'), strtolower(__($taxonomy->label))); ?></span>
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="archive_<?php echo $taxonomy->name; ?>_prefix"><?php printf(__('Archive by %s Prefix', 'breadcrumb_navxt'), ucwords(__($taxonomy->label))); ?></label>
+						</th>
+						<td>
+							<input type="text" name="archive_<?php echo $taxonomy->name; ?>_prefix" id="archive_<?php echo $taxonomy->name; ?>_prefix" value="<?php echo $this->breadcrumb_trail->opt['archive_' . $taxonomy->name . '_prefix']; ?>" size="32" /><br />
+							<span class="setting-description"><?php printf(__('Applied before the title of the current item breadcrumb on an archive by %s page.', 'breadcrumb_navxt'), strtolower(__($taxonomy->label))); ?></span>
+						</td>
+					</tr>
+					<tr valign="top">
+						<th scope="row">
+							<label for="archive_<?php echo $taxonomy->name; ?>_suffix"><?php printf(__('Archive by %s Suffix', 'breadcrumb_navxt'), ucwords(__($taxonomy->label))); ?></label>
+						</th>
+						<td>
+							<input type="text" name="archive_<?php echo $taxonomy->name; ?>_suffix" id="archive_<?php echo $taxonomy->name; ?>_suffix" value="<?php echo $this->breadcrumb_trail->opt['archive_' . $taxonomy->name . '_suffix']; ?>" size="32" /><br />
+							<span class="setting-description"><?php printf(__('Applied after the title of the current item breadcrumb on an archive by %s page.', 'breadcrumb_navxt'), strtolower(__($taxonomy->label))); ?></span>
+						</td>
+					</tr>
+				</table>
+			</fieldset>
+				<?
+				}
+			}
+			?>
 			<fieldset id="date" class="bcn_options">
 				<h3><?php _e('Date Archives', 'breadcrumb_navxt'); ?></h3>
 				<table class="form-table">
@@ -1313,14 +1398,15 @@ class bcn_admin
 	 *
 	 * Displays wordpress options as <seclect> options defaults to true/false
 	 *
-	 * @param (string) optionname name of wordpress options store
-	 * @param (array) options array of names of options that can be selected
+	 * @param string $optionname name of wordpress options store
+	 * @param array $options array of names of options that can be selected
+	 * @param array $exclude[optional] array of names in $options array to be excluded
 	 */
-	function select_options($optionname, $options)
+	function select_options($optionname, $options, $exclude = array())
 	{
 		$value = $this->breadcrumb_trail->opt[$optionname];
 		//First output the current value
-		if ($value)
+		if($value)
 		{
 			printf('<option>%s</option>', $value);
 		}
@@ -1328,7 +1414,7 @@ class bcn_admin
 		foreach($options as $option)
 		{
 			//Don't want multiple occurance of the current value
-			if($option != $value)
+			if($option != $value && !in_array($option, $exclude))
 			{
 				printf('<option>%s</option>', $option);
 			}
