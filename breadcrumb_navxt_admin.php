@@ -3,7 +3,7 @@
 Plugin Name: Breadcrumb NavXT
 Plugin URI: http://mtekk.weblogs.us/code/breadcrumb-navxt/
 Description: Adds a breadcrumb navigation showing the visitor&#39;s path to their current location. For details on how to use this plugin visit <a href="http://mtekk.weblogs.us/code/breadcrumb-navxt/">Breadcrumb NavXT</a>. 
-Version: 3.4.0
+Version: 3.4.1
 Author: John Havlik
 Author URI: http://mtekk.weblogs.us/
 */
@@ -42,7 +42,7 @@ class bcn_admin
 	 * @var   string
 	 * @since 3.1.0
 	 */
-	private $version = '3.4.0';
+	private $version = '3.4.1';
 	
 	/**
 	 * wether or not this administration page has contextual help
@@ -187,16 +187,22 @@ class bcn_admin
 			{
 				//Update our internal settings
 				$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
+				//Update our internal settings
+				$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
 				$this->breadcrumb_trail->opt['search_anchor'] = __('<a title="Go to the first page of search results for %title%." href="%link%">','breadcrumb_navxt');
 			}
 			else if($major == 3 && $minor < 3)
 			{
 				//Update our internal settings
 				$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
+				//Update our internal settings
+				$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
 				$this->breadcrumb_trail->opt['blog_display'] = true;
 			}
 			else if($major == 3 && $minor < 4)
 			{
+				//Update our internal settings
+				$this->breadcrumb_trail->opt = $this->get_option('bcn_options');
 				//Inline upgrade of the tag setting
 				if($this->breadcrumb_trail->opt['post_taxonomy_type'] === 'tag')
 				{
@@ -235,6 +241,20 @@ class bcn_admin
 				$this->add_option('bcn_options', $this->breadcrumb_trail->opt);
 			}
 		}
+	}
+	/**
+	 * uninstall
+	 * 
+	 * This removes database settings upon deletion of the plugin from WordPress
+	 */
+	function uninstall()
+	{
+		//Call our little security function
+		$this->security();
+		//Remove the option array setting
+		$this->delete_option('bcn_options');
+		//Remove the version setting
+		$this->delete_option('bcn_version');
 	}
 	/**
 	 * reset
@@ -1037,7 +1057,7 @@ class bcn_admin
 								<?php echo ucwords(__($taxonomy->label)); ?>							
 							</label>
 							<br/>
-										<?
+										<?php
 									}
 								}
 							?>
@@ -1245,7 +1265,7 @@ class bcn_admin
 					</tr>
 				</table>
 			</fieldset>
-				<?
+				<?php
 				}
 			}
 			?>
