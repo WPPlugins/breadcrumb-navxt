@@ -1,136 +1,167 @@
-=== Breadcrumb NavXT ===
+Ôªø=== Breadcrumb NavXT ===
 Contributors: mtekk, hakre
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=FD5XEU783BR8U&lc=US&item_name=Breadcrumb%20NavXT%20Donation&currency_code=USD&bn=PP%2dDonationsBF%3abtn_donateCC_LG%2egif%3aNonHosted
-Tags: breadcrumb, breadcrumbs, trail, navigation, menu, widget
-Requires at least: 3.0
-Tested up to: 3.1
-Stable tag: 3.7.0
+Tags: breadcrumb, breadcrumbs, trail, navigation, block
+Requires at least: 5.8
+Tested up to: 7.1
+Stable tag: 7.5.2
+Requires PHP: 7.0
+License: GPLv2 or later
 Adds breadcrumb navigation showing the visitor's path to their current location.
 
 == Description ==
 
-Breadcrumb NavXT, the successor to the popular WordPress plugin Breadcrumb Navigation XT, was written from the ground up to be better than its ancestor. This plugin generates locational breadcrumb trails for your WordPress powered blog or website. These breadcrumb trails are highly customizable to suit the needs of just about any website running WordPress. The Administrative interface makes setting options easy, while a direct class access is available for theme developers and more adventurous users. Do note that Breadcrumb NavXT requires PHP5.2 or newer.
+Breadcrumb NavXT, the successor to the popular WordPress plugin Breadcrumb Navigation XT, was written from the ground up to be better than its ancestor. This plugin generates locational breadcrumb trails for your WordPress powered blog or website. These breadcrumb trails are highly customizable to suit the needs of just about any website running WordPress. The Administrative interface makes setting options easy, while a direct class access is available for theme developers and more adventurous users.
+
+= PHP Requirements =
+Breadcrumb NavXT 7.0 and newer require PHP7.0
+Breadcrumb NavXT 5.2 and newer require PHP5.3
+Breadcrumb NavXT 5.1.1 and older require PHP5.2
+
+= Features (non-exhaustive) =
+* RDFa format Schema.org BreadcrumbList compatible breadcrumb generation.
+* Extensive breadcrumb customization control via a settings page with appropriate default values for most use cases.
+* Network admin settings page for managing breadcrumb settings for all subsites with [configurable global priority](http://mtekk.us/archives/guides/controlling-breadcrumb-navxt-settings-from-the-network-settings-page/ "Go to the article on configuring the network settings priority.").
+* Built in WordPress Widget.
+* Extensible via OOP and provided [actions](http://mtekk.us/code/breadcrumb-navxt/breadcrumb-navxt-doc/2/#action_reference "Go to the Breadcrumb NavXT Documentation's action reference.") and [filters](http://mtekk.us/code/breadcrumb-navxt/breadcrumb-navxt-doc/2/#filter_reference "Go to the Breadcrumb NavXT Documentation's filter reference.").
+* WPML compatible (enhanced compatibility with WPML extensions plugin).
+* Polylang compatible (enhanced compatibility with Polylang extensions plugin).
+* bbPress compatible (enhanced compatibility with bbPress extensions plugin).
+* BuddyPress compatible (enhanced compatibility with BuddyPress extensions plugin).
 
 = Translations =
 
-Breadcrumb NavXT distributes with translations for the following languages:
-
-* English - default -
-* German by Tom Klingenberg
-* French by Laurent Grabielle
-* Spanish by Karin Sequen
-* Dutch by Stan Lenssen
-* Russian by Yuri Gribov
-* Swedish by Patrik Spathon
-* Italian by Luca Camellini
-* Japanese by Kazuhiro Terada
-
-
-Don't see your language on the list? Feel free to translate Breadcrumb NavXT and send John Havlik the translations.
+Breadcrumb NavXT now supports WordPress.org language packs. Want to translate Breadcrumb NavXT? Visit [Breadcrumb NavXT's WordPress.org translation project](https://translate.wordpress.org/projects/wp-plugins/breadcrumb-navxt/).
 
 == Installation ==
+Breadcrumb NavXT can be installed from within WordPress‚Äô administration panel. After installing and activating the plugin, to get breadcrumb trails to display either use the included widget, or call the breadcrumb trail in your theme (or child theme). See the [Calling the Breadcrumb Trail](http://mtekk.us/archives/guides/calling-the-breadcrumb-trail "Read more on calling the breadcrumb trail") article for more information on calling the breadcrumb trail.
 
-Please visit [Breadcrumb NavXT's](http://mtekk.us/code/breadcrumb-navxt/#installation "Go to Breadcrumb NavXT's project page's installation section.") project page for installation and usage instructions.
+To customize the breadcrumb trail you may edit the default values for the options in the administrative interface. This is located in your administration panel under Settings > Breadcrumb NavXT.
+
+Please visit [Breadcrumb NavXT's Documentation](http://mtekk.us/code/breadcrumb-navxt/breadcrumb-navxt-doc/ "Go to Breadcrumb NavXT's Documentation.") page for more information.
+
+== Screenshots ==
+1. This screenshot shows 5 different examples of breadcrumbs generated by Breadcrumb NavXT
+2. A screenshot of the General tab of the settings page
+3. A screenshot of the Post Types tab of the settings page
+4. A screenshot of the Taxonomies tab of the settings page
+5. A screenshot of the Miscellaneous tab of the settings page
+6. A screenshot of the Settings Import/Export/Reset form under the Help menu
 
 == Changelog ==
-= 3.7.0 =
-* New feature: Support for ìglobalî/network wide breadcrumb trails in networked setups of WordPress 3.0.
-* New feature: Can use any hierarchical post type as a hierarchy for flat post types.
-* New feature: Users are now warned if settings are out of date, allowed to do a one click settings migration.
-* New feature: Users can now control if a post type uses the ìposts pageî in itís hierarchy or not.
-* Bug fix: Breadcrumb trails for attachments work properly now for custom post types.
-* Bug fix: Users can now set custom post types to have a page hierarchy through the settings page.
-* Bug fix: Fixed issues where the PHP version check did not work correctly.
-* Bug fix: Fixed issue where all settings would get reset on ìcleanî 3.6.0 installs on plugin activation.
-* Bug fix: Fixed issue when a static front page is specified but the post page is not.
-= 3.6.0 =
-* New feature: Vastly improved support for WordPress custom post types.
-* New feature: Can now restrict breadcrumb trail output for the front page in the included Widget.
-* New feature: Can now undo setting saves, resets, and imports.
-* New feature: Translations for Japanese now included thanks to Kazuhiro Terada.
-* Bug fix: Fixed issue where the class element were not closed in a li opening tag.
-* Bug fix: Safer handling of blank anchor templates.
-* Bug fix: Fixed issue where the %title% tag in the current item anchor template would be trimmed.
-= 3.5.1 =
-* Bug fix: Fixed issue where a deactivation/activation cycle would reset all of the user specified settings.
-* Bug fix: Fixed issue where the archive by date suffix field did not save.
-* Bug fix: Fixed issue where custom taxonomy settings did not save.
-* Bug fix: Fixed issue where xml settings files would not import.
-* Bug fix: French and German translations updated for 3.5.x.
-= 3.5.0 =
-* New feature: Added actions `bcn_before_fill` and `bcn_after_fill`, see documentation for more information.
-* New feature: Widget rewritten to use the WordPress 2.8 Widget API, now multi-widget capable.
-* New feature: Widget output can be in list form, can be in reversed order, and can be unlinked.
-* Bug fix: Fixed issue where the current tab was forgotten after a save in the settings page.
-* Bug fix: Fixed various WP API issues with WordPress 3.0.
-* Bug fix: Fixed title trimming so that it works properly with multi-byte characters.
-= 3.4.1 =
-* Bug fix: Fixed issue with PHP unexpected $end on line 1567 in breadcrumb_navxt_admin.php.
-* Bug fix: Fixed issue where the %link% anchor tag would not be replaced with a URI for flat taxonomies (e.g. tags).
-* Bug fix: Fixed issue where paged breadcrumbs would cause WP_Error objects to be thrown.
-= 3.4.0 =
-* New feature: Proper support of custom taxonomies. category_parents and post_tags replaced with term_parents and post_terms.
-* New feature: Ability to use date as post "taxonomy".
-* New feature: Translations for Italian now included thanks to Luca Camellini.
-* Bug fix: Fixed permalink for day breadcrumbs.
-* Bug fix: Flat taxonomy archive breadcrumbs now are surrounded by both the standard and archive prefix/suffix combination.
-= 3.3.0 =
-* Behavior change: The core plugin was removed, and administrative plugin renamed, direct class access still possible.
-* New feature: Ability to trim the title length for all breadcrumbs in the trail.
-* New feature: Ability to selectively include the "Blog" in addition to the "Home" breadcrumb in the trail (for static frontpage setups).
-* New feature: Translations for Russian now included thanks to Yuri Gribov.
-* New feature: Translations for Swedish now included thanks to Patrik Spathon.
-* Bug fix: Minor tweaks to the settings link in the plugins listing page so that it fits better in WordPress 2.8.
-* Bug fix: Now selects the first category hierarchy of a post instead of the last.
-= 3.2.1 =
-* New feature: Translations for Belorussian now included thanks to "Fat Cow".
-* Bug fix: The `bcn_display()` and `bcn_display_list()` wrapper functions obey the
-`$return parameter`.
-* Bug fix: Anchors now will be valid HTML even when a page/category/post title has HTML tags in it.
-* Bug fix: Revised `bcn_breadcrumb_trail::category_parents` to work around a bug in `get_category` that causes a WP_Error to be thrown.
-* Bug fix: Importing settings XML files should no longer corrupt HTML entities.
-* Bug fix: Can no longer import and reset options at the same time.
-* Bug fix: WordPress 2.6 should be supported again.
-= 3.2.0 =
-* New feature: Now can output breadcrumbs in trail as list elements.
-* New feature: Translations for Dutch now included thanks to Stan Lenssen.
-* New feature: Now breadcrumb trails can be output in reverse order.
-* New feature: Ability to reset to default option values in administrative interface.
-* New feature: Ability to export settings to a XML file.
-* New feature: Ability to import settings from a XML file.
-* Bug fix: Anchor templates now protected against complete clearing.
-* Bug fix: Administrative interface related styling and JavaScript no longer leaks to other admin pages.
-* Bug fix: Calling `bcn_display()` works with the same inputs as `bcn_breadcrumb_trail::display()`.
-* Bug fix: Calling `bcn_display()` multiple times will not place duplicate breadcrumbs into the trail.
-= 3.1.0 =
-* New feature: Tabular plugin integrated into the administrative interface/settings page plugin.
-* New feature: Default options now are localized.
-* New feature: Plugin uninstaller following the WordPress plugin uninstaller API.
-* Bug fix: Administrative interface tweaked, hopefully more usable.
-* Bug fix: Tabs work with WordPress 2.8-bleeding-edge.
-* Bug fix: Translations for German, French, and Spanish are all updated.
-* Bug fix: Paged archives, searches, and frontpage fixed.
-= 3.0.2 =
-* Bug fix: Default options are installed correctly now for most users.
-* Bug fix: Now `bcn_breadcrumb_trail::fill()` is safe to call within the loop.
-* Bug fix: In WPMU options now are properly separate/independent for each blog.
-* Bug fix: WPMU settings page loads correctly after saving settings.
-* Bug fix: Blog_anchor setting not lost on non-static frontpage blogs.
-* Bug fix: Tabular add on no longer causes issues with WordPress 2.7.
-* New feature: Spanish and French localization files are now included thanks to Karin Sequen and Laurent Grabielle.
-= 3.0.1 =
-* Bug fix: UTF-8 characters in the administrative interface now save/display correctly.
-* Bug fix: Breadcrumb trails for attachments of pages no longer generate PHP errors.
-* Bug fix: Administrative interface tweaks for installing default options.
-* Bug fix: Changed handling of situation when Posts Page is not set and Front Page is set.
-= 3.0.0 =
-* New feature: Completely rewritten core and administrative interface.
-* New feature: WordPress sidebar widget built in.
-* New feature: Breadcrumb trail can output without links.
-* New feature: Customizable anchor templates, allows things such as rel="nofollow".
-* New feature: The home breadcrumb may now be excluded from the breadcrumb trail.
-* Bug fix: 404 page breadcrumbs show up in static frontpage situations where the posts page is a child of the home page.
-* Bug fix: Static frontpage situations involving the posts page being more than one level off of the home behave as expected.
-* Bug fix: Compatible with all polyglot like plugins.
-* Bug fix: Compatible with Viper007bond's Breadcrumb Titles for Pages plugin (but 3.0.0 can replace it as well)
-* Bug fix: Author page support should be fixed on some setups where it did not work before.
+= 7.5.2 =
+Release date: August, 29th 2026
+
+* Behavior change: Completely empty breadcrumbs no longer added to the trail at assembly time.
+* Bug fix: Fixed issue where the `bcn-aria-current` template tag could result in the browser executing scripts on search result pages.
+* Bug fix: Fixed issue with the block renderer using postId without checking it causing PHP warnings.
+* Bug fix: Fixed issue adminKit used esc_attr instead of esc_url in the settings import form.
+
+= 7.5.1 =
+Release date: December, 21st 2025
+
+* Behavior change: Removed deprecated `bcn_li_attributes` filter.
+* Bug fix: Fixed issue where the block could be used to generate breadcrumb trails that were not for the current resource.
+* Bug fix: Removed deprecated title length setting from settings page.
+* Bug fix: Fixed issue where XML settings import did not properly validate imported settings.
+
+= 7.5.0 =
+Release date: December, 4th 2025
+
+* Behavior change: Refactored `bcn_breadcrumb_trail::post_hierarchy` to use `WP_Post` instance instead of id/type/parent parameters.
+* Behavior change: Removed deprecated function `breadcrumb_trail::title_trim` per deprecation schedule.
+* Bug fix: Fixed issue where the uninstaller would result in PHP errors and fail.
+* Bug fix: Fixed issue where "Hide on Home" option in the block did not function as intended.
+* Bug fix: Fixed typo in the block that resulted in web browser console warning.
+* Bug fix: Fixed issue where the block selector in block.json did not match the selector the block generated with.
+* Bug fix: Fixed issue where settings exporter failed to export settings.
+* Bug fix: Fixed issue where boolean options with false values could not be imported.
+
+= 7.4.1 =
+Release date: January, 9th 2025
+
+* Bug fix: Fixed issue where the legacy widget was not available due to changes introduced in 7.4.0.
+
+= 7.4.0 =
+Release date: December, 30th 2024
+
+* New feature: Added `bcn_admin_post_root_args` filter.
+* Bug fix: Fixed issue where the ignore the breadcrumb cache option within the Breadcrumb Trail block resulted in the breadcrumb trail not getting generated on the home page.
+* Bug fix: Fixed issue where breadcrumb trails generated within the loop were improperly missing the home breadcrumb when on the home page.
+* Bug fix: Fixed issue breadcrumb-navxt textdomain is loaded too early (improved WordPress 6.7 support).
+* Bug fix: Improved `bcn_breadcrumb_trail::post_hierarchy()` resiliency to unexpected returns from `get_post()`.
+* Bug fix: Fixed translation text typos in Breadcrumb Trail block.
+
+= 7.3.1 =
+Release date: June, 27th 2024
+
+* Bug fix: Fixed issue where $force parameter wasn‚Äôt passed into `bcn_breadcrumb_trail::fill()` within `bcn_display*()` functions.
+* Bug fix: Fixed improper textdomain existing within `adminKit`.
+* Bug fix: Fixed issue with `$force` parameter where when it is not set the homepage breadcrumb would use the wrong template when calling the breadcrumb trail within the loop.
+
+= 7.3.0 =
+Release date: February, 9th 2024
+
+* Behavior change: `bcn_display_json_ld()` now returns unescaped Unicode characters.
+* Behavior change: `$force` parameter in `bcn_display*()` functions is now passed to `bcn_breadcrumb_trail::fill()` allowing generation of trails within the loop for the current loop item instead of the parent page/resource.
+* New feature: Breadcrumb Trail block rewritten to have feature parity with Breadcrumb NavXT Widget.
+* New feature: Breadcrumb Trail block supports basic styling within block editor.
+* Bug fix: Fixed error where $outer_template argument was dropped within `breadcrumb_navxt::display()`.
+* Bug fix: Fixed issue where boolean settings were not exported/imported properly.
+* Bug fix: Fixed cause of PHP error in `bcn_breadcrumb_trail::maybe_add_post_type_arg()` when 3rd party code breaks the WP API.
+* Bug fix: Added check for proper queried object type for author archives.
+
+= 7.2.0 =
+Release date: February, 9th 2023
+
+* Behavior change: Settings reset sets option entry to blank array, consistent with the change to only storing non-default values in the database.
+* New feature: Added `bcn_display_separator` filter.
+* New feature: Add per setting indication if Network wide settings are overriding the local setting.
+* Bug fix: Improved compatibility with PHP8.1.
+* Bug fix: Fixed PHP errors caused by unexpected entries in WP Post Types array.
+* Bug fix: Settings help menu now shows up in the network settings page.
+* Bug fix: Fixed cause of "file not found" error on the import/export/reset form in the network settings page.
+
+= 7.1.0 =
+Release date: July, 17th 2022
+
+* Behavior change: BCN_SETTINGS_FAVOR_* constant behavior changed to take advantage of settings changes in 7.0.
+* Behavior change: Settings page now warns if it detected CPTs that were added too late.
+* New feature: Added bcn_before_loop filter which runs at the top of bcn_breadcrumb_trail::display_loop().
+* New feature: Added JSON formatted settings import and export (successor to the old XML settings import/export format).
+* Bug fix: Fixed PHP error caused by term archives that don‚Äôt know the active term.
+* Bug fix: Fixed PHP error caused by introduction of namespacing in the legacy XML settings importer and exporter.
+* Bug fix: Explicitly set option autoload values, avoiding inappropriate default autoload values being used.
+
+= 7.0.2 =
+Release date: January, 4th 2022
+
+* Behavior change: Allow value of `Hhome_template`, `Hhome_template_unlinked`, `hseparator`, and `hseparator_higher_dim` to be overridden via `bcn_settings_init`.
+* Bug fix: Fixed cause of ‚ÄúSorry, you are not allowed to access this page.‚Äù message when attempting to visit the settings page.
+
+= 7.0.1 =
+Release date: December, 27th 2021
+
+* Behavior change: Moved `bcn_settings_init` filter to before establishing default setting values. This filter is no longer capable of changing the default values of settings.
+* Behavior change: Moved setup of defaults to 9000 priority, intending to cover the majority of plugins that add CPTs.
+* Bug fix: Fixed compatibility issues with PHP5.6.
+* Bug fix: Fixed PHP error caused by some return value of page_ settings.
+* Bug fix: Fixed PHP error caused by non settings settings in array passed into `adminKit::settings_to_opts`.
+* Bug fix: Fixed issue with `bcn_allowed_html` not covering admin interface elements (mapped `bcn_allowed_html` to `mtekk_adminkit_allowed_html`).
+
+= 7.0.0 =
+Release date: December, 17th 2021
+
+* Behavior change: Within the `bcn_breadcrumb_trail` object instead of passing term id and taxonomy, a WP_Term object is passed instead.
+* Behavior change: Attachments now use parent post type for post type argument.
+* New feature: Moved to adminKit 3.0
+* New feature: Core `bcn_breadcrumb_trail object` now supports multi dimensional trails.
+* New feature: Added `bcn_opts_update_to_save` filter.
+* Bug fix: Fixed parameter order issue in REST controller that resulted in PHP Deprecated message in PHP8.
+* Bug fix: Updated REST controller endpoint registration for better WordPress 5.5+ compatibility.
+* Bug fix: Fixed compatibility issue with Widget settings not saving properly in WordPress 5.8.
+* Bug fix: Fixed issue with the position count parameter within bcn_display when outputting a trail in reverse order.
+
+== Upgrade Notice ==
+= 7.4.1 =
+This version fixes the legacy widget not appearing issue that was introduced in 7.4.1.
